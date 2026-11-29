@@ -26,6 +26,6 @@ rm -rf public/build-prev
 
 php bin/console d:m:m -n
 
-# The scheduler worker (deploy/cene-zivil-scheduler.service) keeps the old code loaded: ask it to exit after the
-# command it is running, and systemd starts it again on the new code.
+# The worker (deploy/cene-zivil-scheduler.service) keeps the old code loaded: ask it to exit after the message it is
+# handling, and systemd starts it again on the new code. Queued sync batches wait in messenger_messages meanwhile.
 php bin/console messenger:stop-workers

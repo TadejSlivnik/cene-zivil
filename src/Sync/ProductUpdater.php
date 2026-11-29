@@ -1,83 +1,34 @@
 <?php
 
-namespace App\Command;
+namespace App\Sync;
 
-use App\Entity\CommandLog;
 use App\Entity\CommandQueueImage;
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
-use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
-abstract class AbstractSyncCommand extends AbstractCommand
+/**
+ * Writes normalized shop items (see AbstractShopService) to Product rows, with a ProductPriceHistory row whenever
+ * the price fields change.
+ */
+class ProductUpdater
 {
     public const DB_BATCH = 100;
 
-    protected $em;
-
-    public function __construct(ParameterBagInterface $parameterBag, LoggerInterface $logger, EntityManagerInterface $em)
-    {
-        parent::__construct($parameterBag, $logger);
-        $this->em = $em;
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly LoggerInterface $logger,
+    ) {
     }
 
-    protected function getCommandLog(): CommandLog
+    /**
+     * Upserts the items and restores soft-deleted products that are seen again. A failing item is logged and skipped.
+     *
+     * Clears the entity manager: entities loaded before the call are detached afterwards.
+     */
+    public function updateProducts(array $items): void
     {
-        $commandLog = $this->em->getRepository(CommandLog::class)->findOneBy(['command' => $this->getName()]);
-        if (!$commandLog instanceof CommandLog) {
-            $commandLog = new CommandLog();
-            $commandLog->setCommand($this->getName());
-            if ('app:sync:tus' === $this->getName()) {
-                $commandLog->setMaxDailyRuns(200);
-            }
-            $this->em->persist($commandLog);
-        }
-
-        return $commandLog;
-    }
-
-    protected function shouldCommandRun(CommandLog $commandLog): bool
-    {
-        if ($commandLog->getCompletedAt() && $commandLog->getCompletedAt()->format('Y-m-d') == (new \DateTime())->format('Y-m-d')) {
-            $this->io->writeln($this->getName().': Command already completed today.');
-
-            return false;
-        }
-
-        if ($commandLog->getUpdatedAt() && $commandLog->getUpdatedAt()->format('Y-m-d') < (new \DateTime())->format('Y-m-d')) {
-            $commandLog->setDailyRun(0);
-        }
-
-        if ($commandLog->getDailyRun() >= $commandLog->getMaxDailyRuns()) {
-            $this->io->writeln($this->getName().': Daily run limit reached. Max daily runs: '.$commandLog->getMaxDailyRuns());
-
-            return false;
-        }
-
-        return true;
-    }
-
-    protected function markProductsAsDeletedIfOlderThanDays(int $days, string $source): void
-    {
-        $date = new \DateTime('midnight');
-        $date->setTimezone(new \DateTimeZone('Europe/Ljubljana'));
-        $date->modify('-'.$days.' days');
-        $this->io->writeln('Marking products as deleted if older than '.$days.' days. Date: '.$date->format('Y-m-d H:i:s'));
-
-        $this->em->createQueryBuilder()
-            ->update(Product::class, 'p')
-            ->set('p.deletedAt', ':deletedAt')->setParameter('deletedAt', new \DateTime())
-            ->andWhere('p.updatedAt < :date')->setParameter('date', $date)
-            ->andWhere('p.source = :source')->setParameter('source', $source)
-            ->getQuery()
-            ->execute();
-    }
-
-    protected function updateProducts(array $items): void
-    {
-        $progressBar = $this->io->createProgressBar(count($items));
-
         $k = 0;
         $handled = [];
         foreach ($items as $item) {
@@ -141,29 +92,20 @@ abstract class AbstractSyncCommand extends AbstractCommand
                     $this->em->flush();
                     $this->em->clear();
                 }
-
-                $progressBar->advance();
             } catch (\Throwable $th) {
-                if ('dev' === $this->parameterBag->get('kernel.environment')) {
-                    dump($item);
-                    throw $th;
-                }
-
                 $this->logger->error($th->getMessage(), [
-                    'command' => $this->getName(),
+                    'source' => $item['source'] ?? null,
                     'item' => $item,
                     'exception' => $th,
                 ]);
             }
         }
 
-        $progressBar->finish();
-
         $this->em->flush();
         $this->em->clear();
     }
 
-    protected function updateProductPrice(Product $product, array $item): void
+    public function updateProductPrice(Product $product, array $item): void
     {
         $product->setPrice($item['price']);
         $product->setRegularPrice($item['regularPrice']);
@@ -180,7 +122,7 @@ abstract class AbstractSyncCommand extends AbstractCommand
      * Create a new ProductPriceHistory entry for the given product.
      * This method is called when the product price changes or when a new product is created.
      */
-    protected function createProductPriceHistory(Product $product, ?\DateTimeInterface $promotionEndsDate = null): void
+    public function createProductPriceHistory(Product $product, ?\DateTimeInterface $promotionEndsDate = null): void
     {
         $productPriceHistory = new ProductPriceHistory();
         $productPriceHistory->setProduct($product);
@@ -197,9 +139,27 @@ abstract class AbstractSyncCommand extends AbstractCommand
     }
 
     /**
+     * Soft-deletes the source's products that no sync has updated for the given number of days.
+     */
+    public function markProductsAsDeletedIfOlderThanDays(int $days, string $source): void
+    {
+        $date = new \DateTime('midnight');
+        $date->setTimezone(new \DateTimeZone('Europe/Ljubljana'));
+        $date->modify('-'.$days.' days');
+
+        $this->em->createQueryBuilder()
+            ->update(Product::class, 'p')
+            ->set('p.deletedAt', ':deletedAt')->setParameter('deletedAt', new \DateTime())
+            ->andWhere('p.updatedAt < :date')->setParameter('date', $date)
+            ->andWhere('p.source = :source')->setParameter('source', $source)
+            ->getQuery()
+            ->execute();
+    }
+
+    /**
      * Check if product price has changed based on the provided item data or if the product is new.
      */
-    protected function productPriceChanged(?Product $product, array $item): bool
+    public function productPriceChanged(?Product $product, array $item): bool
     {
         return !$product instanceof Product
             || $this->normalizePrice($product->getPrice()) !== $this->normalizePrice($item['price'])

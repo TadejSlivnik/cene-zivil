@@ -10,6 +10,7 @@ use App\Service\LidlService;
 use App\Service\MercatorService;
 use App\Service\SparService;
 use App\Service\TusService;
+use App\Sync\ProductUpdater;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
@@ -18,7 +19,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-class CheckProducts extends AbstractSyncCommand
+class CheckProducts extends AbstractCommand
 {
     protected $tusService;
     protected $mercatorService;
@@ -30,7 +31,8 @@ class CheckProducts extends AbstractSyncCommand
     public function __construct(
         ParameterBagInterface $parameterBag,
         LoggerInterface $logger,
-        EntityManagerInterface $em,
+        protected EntityManagerInterface $em,
+        protected ProductUpdater $productUpdater,
         TusService $tusService,
         MercatorService $mercatorService,
         SparService $sparService,
@@ -39,7 +41,7 @@ class CheckProducts extends AbstractSyncCommand
         DmService $dmService,
     ) {
         $this->setName('app:check:products');
-        parent::__construct($parameterBag, $logger, $em);
+        parent::__construct($parameterBag, $logger);
         $this->tusService = $tusService;
         $this->mercatorService = $mercatorService;
         $this->sparService = $sparService;
@@ -73,7 +75,7 @@ class CheckProducts extends AbstractSyncCommand
                 $service = $this->{$product->getSource().'Service'};
                 $itemData = $service->getProductData($product->getUrl());
                 if ($itemData && is_array($itemData)) {
-                    $this->updateProductPrice($product, $itemData);
+                    $this->productUpdater->updateProductPrice($product, $itemData);
                 }
             } catch (NotFoundHttpException $e) {
                 $product->setDeletedAt(new \DateTime());

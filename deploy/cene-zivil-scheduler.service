@@ -1,22 +1,24 @@
-# Runs the Symfony Scheduler (src/Scheduler/Schedule.php), which replaced the production crontab.
+# Runs the Symfony Scheduler (src/Scheduler/Schedule.php), which replaced the production crontab, and the queued
+# sync batches it starts (async transport, src/Sync). Scheduled messages are taken before queued ones.
 #
 # Install:
 #   sudo cp deploy/cene-zivil-scheduler.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now cene-zivil-scheduler
 # Logs:  journalctl -u cene-zivil-scheduler -f
 #
-# The worker exits after an hour, past 128 MB, or when deploy.sh runs messenger:stop-workers; systemd then starts it
-# again. Each scheduled command runs in its own process (src/Scheduler/RunScheduledCommandHandler.php).
+# The worker exits after an hour, past 256 MB, or when deploy.sh runs messenger:stop-workers, always between two
+# messages; systemd then starts it again. Sync batches run inside the worker; scheduled console commands run in their
+# own process (src/Scheduler/RunScheduledCommandHandler.php).
 
 [Unit]
-Description=cene-zivil scheduler (messenger:consume scheduler_default)
+Description=cene-zivil scheduler and sync worker (messenger:consume scheduler_default async)
 After=network-online.target mariadb.service
 Wants=network-online.target
 
 [Service]
 User=thedarkfable
 WorkingDirectory=/home/thedarkfable/www.zivila.tadejslivnik.com
-ExecStart=/usr/local/bin/php bin/console messenger:consume scheduler_default --env=prod --time-limit=3600 --memory-limit=128M
+ExecStart=/usr/local/bin/php bin/console messenger:consume scheduler_default async --env=prod --time-limit=3600 --memory-limit=256M
 Restart=always
 RestartSec=5
 

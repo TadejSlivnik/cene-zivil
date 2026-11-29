@@ -90,6 +90,13 @@ final class TusServiceTest extends TestCase
         );
     }
 
+    public function testEmptySubCategoryReturnsNoItems(): void
+    {
+        $response = ['data' => ['getItemsForSelectedSubCategory' => ['items' => []]]];
+
+        self::assertSame([], $this->service($response, $this->createStub(GeminiApi::class))->getProductsData('A', 'B'));
+    }
+
     public function testEmptyResponseThrows(): void
     {
         $this->expectExceptionMessageIs('No items found for category: A / B');

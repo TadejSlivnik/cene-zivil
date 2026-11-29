@@ -46,8 +46,9 @@ class TusService extends AbstractShopService
         ];
 
         $items = $this->curlRequest(self::URL, $data, $headers);
-        $items = $items['data']['getItemsForSelectedSubCategory']['items'] ?? false;
-        if (!$items) {
+        $items = $items['data']['getItemsForSelectedSubCategory']['items'] ?? null;
+        // an empty sub-category is a valid answer; a response without the items field is not
+        if (!is_array($items)) {
             throw new \Exception("No items found for category: $category / $subCategory");
         }
 
@@ -223,22 +224,6 @@ class TusService extends AbstractShopService
         }
 
         return $items;
-    }
-
-    public function getCategoryAndSubcategoryInOrder(int $k): array
-    {
-        $categories = $this->getCategories();
-
-        $i = 0;
-        foreach ($categories as $category) {
-            foreach ($category['children'] as $subCategory) {
-                if ($k === $i++) {
-                    return [$category['name'], $subCategory];
-                }
-            }
-        }
-
-        return ['', ''];
     }
 
     public function getProductData(string $url): array

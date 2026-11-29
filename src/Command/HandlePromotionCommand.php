@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Entity\ProductPriceHistory;
+use App\Sync\ProductUpdater;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
@@ -10,15 +11,16 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
-class HandlePromotionCommand extends AbstractSyncCommand
+class HandlePromotionCommand extends AbstractCommand
 {
     public function __construct(
-        EntityManagerInterface $em,
+        private readonly EntityManagerInterface $em,
+        private readonly ProductUpdater $productUpdater,
         ParameterBagInterface $parameterBag,
         LoggerInterface $logger,
     ) {
         $this->setName('app:handle:promotions');
-        parent::__construct($parameterBag, $logger, $em);
+        parent::__construct($parameterBag, $logger);
     }
 
     protected function executeCommand(InputInterface $input, OutputInterface $output): int
@@ -43,7 +45,7 @@ class HandlePromotionCommand extends AbstractSyncCommand
 
             $ph->setPromotionHandled(new \DateTime());
             $product->setPrice($ph->getRegularPrice());
-            $this->createProductPriceHistory($product);
+            $this->productUpdater->createProductPriceHistory($product);
         }
 
         $this->em->flush();

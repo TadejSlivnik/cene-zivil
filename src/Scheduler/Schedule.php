@@ -2,6 +2,8 @@
 
 namespace App\Scheduler;
 
+use App\Entity\Product;
+use App\Sync\Message\StartSync;
 use Symfony\Component\Scheduler\Attribute\AsSchedule;
 use Symfony\Component\Scheduler\RecurringMessage;
 use Symfony\Component\Scheduler\Schedule as SymfonySchedule;
@@ -9,10 +11,8 @@ use Symfony\Component\Scheduler\ScheduleProviderInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 
 /**
- * Replaces the production crontab. Run by `messenger:consume scheduler_default` (see deploy/cene-zivil-scheduler.service).
- *
- * Times are in PHP's default timezone, the same one AbstractSyncCommand uses to decide which day a run belongs to.
- * One worker runs the commands one after another; the sync commands lock themselves (AbstractCommand::MODE_SINGULAR).
+ * Replaces the production crontab. Run by `messenger:consume scheduler_default async` (see
+ * deploy/cene-zivil-scheduler.service), in PHP's default timezone.
  */
 #[AsSchedule]
 final class Schedule implements ScheduleProviderInterface
@@ -29,13 +29,13 @@ final class Schedule implements ScheduleProviderInterface
             ->stateful($this->cache)
             ->processOnlyLastMissedRun(true)
             ->add(
-                // Tuš on even minutes 1:00-5:58; the others on odd minutes, one hour each
-                RecurringMessage::cron('0-59/2 1-5 * * *', new RunScheduledCommand('app:sync:tus')),
-                RecurringMessage::cron('1-59/2 1 * * *', new RunScheduledCommand('app:sync:lidl')),
-                RecurringMessage::cron('1-59/2 2 * * *', new RunScheduledCommand('app:sync:mercator')),
-                RecurringMessage::cron('1-59/2 3 * * *', new RunScheduledCommand('app:sync:dm')),
-                // Spar is disabled: RecurringMessage::cron('1-59/2 4 * * *', new RunScheduledCommand('app:sync:spar')),
-                RecurringMessage::cron('1-59/2 4 * * *', new RunScheduledCommand('app:sync:hofer')),
+                // Each starts a run that queues its batches one after another (SyncBatchHandler); the runs interleave.
+                RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_TUS)),
+                RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_LIDL)),
+                RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_MERCATOR)),
+                RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_DM)),
+                RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_HOFER)),
+                // Spar is disabled: RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_SPAR)),
                 RecurringMessage::cron('1 3 * * *', new RunScheduledCommand('app:handle:promotions')),
                 RecurringMessage::cron('5 6 * * *', new RunScheduledCommand('app:sitemap')),
             );
