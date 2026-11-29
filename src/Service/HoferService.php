@@ -36,11 +36,7 @@ class HoferService extends AbstractShopService
 
             $unitQuantity = null;
             if ($unit && $unitPrice) {
-                try {
-                    [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
-                } catch (\Throwable $th) {
-                    dd($th->getMessage(), $unit, $item['price']['comparisonDisplay']);
-                }
+                [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
             }
 
             $data[] = [

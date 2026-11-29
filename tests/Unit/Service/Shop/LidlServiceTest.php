@@ -86,10 +86,37 @@ final class LidlServiceTest extends TestCase
         $this->service([])->getProductsData(0);
     }
 
-    public function testEmptyResponseThrows(): void
+    public function testFirstOfSeveralLidlPlusOffersIsUsed(): void
+    {
+        $items = $this->service(['items' => [[
+            'gridbox' => [
+                'id' => '11000077',
+                'meta' => ['fullTitle' => 'Jogurt'],
+                'data' => [
+                    'canonicalPath' => '/p/jogurt/p11000077',
+                    'lidlPlus' => [
+                        ['price' => ['price' => 0.59, 'oldPrice' => 0.79]],
+                        ['price' => ['price' => 0.49, 'oldPrice' => 0.79]],
+                    ],
+                    'price' => ['price' => 0.79],
+                ],
+            ],
+        ]]])->getProductsData(1);
+
+        self::assertCount(1, $items);
+        self::assertSame(0.59, $items[0]['price']);
+        self::assertSame(0.79, $items[0]['regularPrice']);
+    }
+
+    public function testPagePastTheEndIsEmpty(): void
+    {
+        self::assertSame([], $this->service(['numFound' => 200, 'items' => []])->getProductsData(3));
+    }
+
+    public function testFailedResponseThrows(): void
     {
         $this->expectExceptionMessageIs('No data found.');
 
-        $this->service(['items' => []])->getProductsData(1);
+        $this->service([])->getProductsData(1); // getJson() returns [] when the request fails
     }
 }

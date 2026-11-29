@@ -280,6 +280,32 @@ final class SyncRunTest extends KernelTestCase
         self::assertTrue($this->findRun($this->sentMessage(2)->runId)->isRunning());
     }
 
+    public function testRunSupersededWhileItsLastBatchIsFetchedDoesNotComplete(): void
+    {
+        $stale = $this->createProduct(['source' => Product::SOURCE_HOFER, 'productId' => 'h-stale']);
+        $this->backdate($stale, 'updated_at', new \DateTime('-40 days'));
+
+        // `app:sync hofer` starts a new run while the worker fetches the first run's last batch
+        $sync = new FakeShopSync(Product::SOURCE_HOFER, [
+            0 => function (): SyncBatch {
+                $this->startHandler(new FakeShopSync(Product::SOURCE_HOFER, []))(new StartSync(Product::SOURCE_HOFER));
+
+                return new SyncBatch([$this->item(['source' => Product::SOURCE_HOFER, 'productId' => 'h-new', 'ean' => null])], null);
+            },
+        ], deleteProductsOlderThanDays: 30);
+        $this->startHandler($sync)(new StartSync(Product::SOURCE_HOFER));
+        $first = $this->sentMessage(0);
+
+        $this->batchHandler($sync)($first);
+
+        $run = $this->findRun($first->runId);
+        self::assertSame(SyncRunStatus::Superseded, $run->getStatus());
+        self::assertSame(0, $run->getBatches());
+        self::assertNotNull($this->findProduct(Product::SOURCE_HOFER, 'h-new'), 'the fetched batch is still stored');
+        self::assertNull($this->findProduct(Product::SOURCE_HOFER, 'h-stale')->getDeletedAt(), 'only a completed run deletes');
+        self::assertCount(2, $this->transport()->getSent(), 'only the new run\'s first batch was queued');
+    }
+
     public function testRunIsAbortedAtTheBatchLimit(): void
     {
         $sync = new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([], 1)]);

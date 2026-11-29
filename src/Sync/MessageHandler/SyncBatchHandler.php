@@ -65,6 +65,9 @@ final readonly class SyncBatchHandler
 
         // updateProducts() cleared the entity manager
         $run = $this->em->find(SyncRun::class, $message->runId);
+        if (!$run->isRunning()) {
+            return; // superseded while this batch was fetched; the products are stored, but the run must not complete
+        }
         $run->recordBatch();
 
         if (null === $batch->nextCursor) {

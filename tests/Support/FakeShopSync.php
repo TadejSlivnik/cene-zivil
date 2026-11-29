@@ -14,7 +14,9 @@ final class FakeShopSync implements ShopSync
     public array $fetched = [];
 
     /**
-     * @param array<int, SyncBatch|\Throwable|list<SyncBatch|\Throwable>> $batches cursor => result, or results per attempt
+     * A \Closure result is called during the fetch and returns the batch, to act while a batch is being fetched.
+     *
+     * @param array<int, SyncBatch|\Throwable|(\Closure(): SyncBatch)|list<SyncBatch|\Throwable|(\Closure(): SyncBatch)>> $batches cursor => result, or results per attempt
      */
     public function __construct(
         private readonly string $source,
@@ -35,6 +37,9 @@ final class FakeShopSync implements ShopSync
         $result = $this->batches[$cursor] ?? new SyncBatch([], null);
         if (is_array($result)) {
             $result = array_shift($this->batches[$cursor]);
+        }
+        if ($result instanceof \Closure) {
+            $result = $result();
         }
 
         if ($result instanceof \Throwable) {

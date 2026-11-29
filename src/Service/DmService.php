@@ -33,12 +33,7 @@ class DmService extends AbstractShopService
             $unitPrice = $this->parsePrice($unit[0]);
             $unit = $unit[1] ?? '';
 
-            try {
-                [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
-            } catch (\Throwable $th) {
-                dump($item);
-                throw $th;
-            }
+            [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
 
             $regularPrice = $item['trackingData']['price']['current'] ?? $item['trackingData']['price'];
 

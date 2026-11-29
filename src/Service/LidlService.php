@@ -20,8 +20,9 @@ class LidlService extends AbstractShopService
         $url = "https://www.lidl.de/q/api/search?offset=$offset&fetchsize=$itemsPerPage&locale=sl_SI&assortment=SI&version=2.1.0";
 
         $items = $this->getJson($url);
-        $items = $items['items'] ?? [];
-        if (!$items) {
+        $items = $items['items'] ?? null;
+        // a page past the end is an empty list, which ends the run; a response without the items field is a failure
+        if (!is_array($items)) {
             throw new \Exception('No data found.');
         }
 
@@ -40,9 +41,7 @@ class LidlService extends AbstractShopService
             $url = 'https://www.lidl.si/'.ltrim($item['canonicalPath'], '/');
 
             if ($item['lidlPlus']) {
-                if (sizeof($item['lidlPlus']) > 1) {
-                    dd($item['lidlPlus']);
-                }
+                // with several Lidl Plus offers, the first one is used
                 $priceData = $item['lidlPlus'][0]['price'];
             } else {
                 $priceData = $item['price'];
@@ -68,11 +67,7 @@ class LidlService extends AbstractShopService
 
             $discount = $priceData['discount']['percentageDiscount'] ?? $this->getDiscount($price, $regularPrice);
 
-            try {
-                [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
-            } catch (\Throwable $th) {
-                throw $th;
-            }
+            [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
 
             $promotionEndsDate = $item['storeEndDate'] ?? null;
             $promotionEndsDate = $promotionEndsDate ? (new \DateTime())->setTimestamp($promotionEndsDate)->setTimezone(new \DateTimeZone('Europe/Ljubljana')) : null;
