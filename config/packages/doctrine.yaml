@@ -25,6 +25,9 @@ when@test:
         dbal:
             # "TEST_TOKEN" is typically set by ParaTest
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
+            # The migrations create messenger_messages, but the async transport is in-memory here, so Messenger
+            # doesn't add the table to the schema and doctrine:schema:validate (CI) would want it dropped.
+            schema_filter: ~^(?!messenger_messages$)~
 
 when@prod:
     doctrine:

@@ -184,8 +184,83 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame(SyncRunStatus::Completed, $run->getStatus());
         self::assertSame(2, $run->getBatches());
         self::assertSame(1, $run->getSkippedBatches());
-        self::assertTrue($this->logs->hasErrorThatContains('Sync dm: skipped batch 0 after 3 failed attempts'));
+        self::assertTrue($this->logs->hasErrorThatContains("Sync dm: skipped a batch after 3 failed attempts\nCursor 0"));
         self::assertNotNull($this->findProduct(Product::SOURCE_DM, 'dm-1'));
+    }
+
+    public function testRunWithASkippedBatchDeletesNothing(): void
+    {
+        $stale = $this->createProduct(['source' => Product::SOURCE_DM, 'productId' => 'dm-stale']);
+        $this->backdate($stale, 'updated_at', new \DateTime('-40 days'));
+        $sync = new FakeShopSync(Product::SOURCE_DM, [
+            0 => array_fill(0, SyncBatchHandler::MAX_ATTEMPTS, new \RuntimeException('Category gone')),
+            1 => new SyncBatch([$this->item()], null),
+        ], deleteProductsOlderThanDays: 30);
+
+        $run = $this->runSync($sync);
+
+        self::assertSame(SyncRunStatus::Completed, $run->getStatus());
+        self::assertNull($this->findProduct(Product::SOURCE_DM, 'dm-stale')->getDeletedAt(), 'its category may be the skipped one');
+        self::assertTrue($this->logs->hasWarningThatContains('Sync dm: stale products were not deleted, because 1 batches were skipped'));
+    }
+
+    public function testRunIsAbortedAfterTooManySkippedBatchesInARow(): void
+    {
+        // a paginated shop that is down: no page ever comes up short
+        $sync = new FakeShopSync(Product::SOURCE_HOFER, array_fill(0, 10, new \RuntimeException('Service Unavailable')));
+
+        $run = $this->runSync($sync);
+
+        self::assertSame([0, 0, 0, 1, 1, 1, 2, 2, 2], $sync->fetched);
+        self::assertSame(SyncRunStatus::Aborted, $run->getStatus());
+        self::assertSame(SyncBatchHandler::MAX_CONSECUTIVE_SKIPS, $run->getSkippedBatches());
+        self::assertTrue($this->logs->hasErrorThatContains('Sync hofer: aborted after 3 skipped batches in a row'));
+
+        $skips = array_filter($this->logs->getRecords(), static fn ($record): bool => str_contains($record->message, 'skipped a batch'));
+        self::assertCount(3, $skips);
+        self::assertSame(
+            ['Sync hofer: skipped a batch after 3 failed attempts'],
+            array_values(array_unique(array_map(static fn ($record): string => strtok($record->message, "\n"), $skips))),
+            'the first line, which Discord deduplicates on, is the same for every skipped batch',
+        );
+    }
+
+    public function testStoredBatchResetsTheSkippedBatchesInARow(): void
+    {
+        $failing = array_fill(0, SyncBatchHandler::MAX_ATTEMPTS, new \RuntimeException('Category gone'));
+        $sync = new FakeShopSync(Product::SOURCE_DM, [
+            0 => $failing,
+            1 => $failing,
+            2 => new SyncBatch([$this->item()], 3),
+            3 => $failing,
+            4 => $failing,
+            5 => new SyncBatch([], null),
+        ]);
+
+        $run = $this->runSync($sync);
+
+        self::assertSame(SyncRunStatus::Completed, $run->getStatus());
+        self::assertSame(4, $run->getSkippedBatches());
+        self::assertSame(0, $run->getConsecutiveSkippedBatches());
+    }
+
+    public function testBatchFailingToStoreIsRetriedAndThenSkipped(): void
+    {
+        // the over-long title fails the flush that queues the image, which closes the entity manager
+        $unstorable = $this->item(['productId' => 'dm-bad', 'title' => str_repeat('a', 300), 'ean' => null, 'eanImage' => 'https://www.dm.si/ean.jpg']);
+        $sync = new FakeShopSync(Product::SOURCE_DM, [
+            0 => new SyncBatch([$unstorable, $this->item(['productId' => 'dm-2'])], 1),
+            1 => new SyncBatch([$this->item()], null),
+        ]);
+
+        $run = $this->runSync($sync);
+
+        self::assertSame([0, 0, 0, 1], $sync->fetched);
+        self::assertSame(SyncRunStatus::Completed, $run->getStatus());
+        self::assertSame(1, $run->getSkippedBatches());
+        self::assertNotNull($this->findProduct(Product::SOURCE_DM, 'dm-1'), 'the run goes on after the entity manager was reset');
+        self::assertTrue($this->logs->hasErrorThatContains("Sync dm: skipped a batch after 3 failed attempts\nCursor 0"));
+        self::assertFalse($this->logs->hasErrorThatContains('EntityManager is closed'), 'the batch stops at the first error that closed it');
     }
 
     public function testNewRunSupersedesTheUnfinishedOneAndItsBatchesAreDropped(): void
@@ -259,6 +334,7 @@ final class SyncRunTest extends KernelTestCase
 
         return new SyncBatchHandler(
             $this->getEntityManager(),
+            self::getContainer()->get('doctrine'),
             self::getContainer()->get('messenger.default_bus'),
             new ShopSyncs([$sync]),
             new ProductUpdater($this->getEntityManager(), $logger),

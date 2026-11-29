@@ -10,7 +10,7 @@ framework:
             # Sync batches (src/Sync). Consumed with the scheduler by deploy/cene-zivil-scheduler.service.
             async:
                 dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
-                # SyncBatchHandler retries failed fetches itself; this covers anything else (a database error)
+                # SyncBatchHandler retries failed batches itself; this covers the rest (the database being unreachable)
                 retry_strategy:
                     max_retries: 2
                     delay: 60000

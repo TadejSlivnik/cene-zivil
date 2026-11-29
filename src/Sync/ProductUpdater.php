@@ -23,7 +23,8 @@ class ProductUpdater
     }
 
     /**
-     * Upserts the items and restores soft-deleted products that are seen again. A failing item is logged and skipped.
+     * Upserts the items and restores soft-deleted products that are seen again. A failing item is logged and skipped,
+     * but a database error that closed the entity manager is rethrown: nothing after it could be stored.
      *
      * Clears the entity manager: entities loaded before the call are detached afterwards.
      */
@@ -93,6 +94,10 @@ class ProductUpdater
                     $this->em->clear();
                 }
             } catch (\Throwable $th) {
+                if (!$this->em->isOpen()) {
+                    throw $th;
+                }
+
                 $this->logger->error($th->getMessage(), [
                     'source' => $item['source'] ?? null,
                     'item' => $item,

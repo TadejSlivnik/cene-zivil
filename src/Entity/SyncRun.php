@@ -31,9 +31,13 @@ class SyncRun
     #[ORM\Column(options: ['default' => 0])]
     private int $batches = 0;
 
-    /** Batches given up on after SyncBatchHandler::MAX_ATTEMPTS failed fetches. */
+    /** Batches given up on after SyncBatchHandler::MAX_ATTEMPTS failed attempts. */
     #[ORM\Column(options: ['default' => 0])]
     private int $skippedBatches = 0;
+
+    /** Skipped batches since the last stored one; SyncBatchHandler::MAX_CONSECUTIVE_SKIPS of them abort the run. */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $consecutiveSkippedBatches = 0;
 
     public function __construct(string $source)
     {
@@ -76,11 +80,19 @@ class SyncRun
         return $this->skippedBatches;
     }
 
+    public function getConsecutiveSkippedBatches(): int
+    {
+        return $this->consecutiveSkippedBatches;
+    }
+
     public function recordBatch(bool $skipped = false): void
     {
         ++$this->batches;
         if ($skipped) {
             ++$this->skippedBatches;
+            ++$this->consecutiveSkippedBatches;
+        } else {
+            $this->consecutiveSkippedBatches = 0;
         }
     }
 

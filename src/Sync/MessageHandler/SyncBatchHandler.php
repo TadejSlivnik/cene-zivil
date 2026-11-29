@@ -6,8 +6,10 @@ use App\Entity\SyncRun;
 use App\Entity\SyncRunStatus;
 use App\Sync\Message\SyncBatchMessage;
 use App\Sync\ProductUpdater;
+use App\Sync\ShopSync;
 use App\Sync\ShopSyncs;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -15,11 +17,13 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 
 /**
  * Fetches one batch, stores its products and queues the next batch after a pause, so a run walks a shop's catalog
- * one batch at a time. The last batch completes the run and soft-deletes the shop's stale products; a run that never
- * reaches it (aborted, superseded, or stuck on a crash) deletes nothing.
+ * one batch at a time. The last batch completes the run and soft-deletes the shop's stale products, but only if no
+ * batch was skipped: a run that didn't see the whole catalog (a batch skipped, the run aborted, superseded, or stuck
+ * on a crash) deletes nothing.
  *
- * A failed fetch is retried after a minute; after MAX_ATTEMPTS the batch is skipped and logged, so one broken
- * category cannot stop the rest of the run.
+ * A batch whose fetch or store fails is retried after a minute; after MAX_ATTEMPTS it is skipped and logged, so one
+ * broken category cannot stop the rest of the run. MAX_CONSECUTIVE_SKIPS skipped batches in a row abort the run: the
+ * shop is down, and a paginated shop would otherwise be walked page by page up to MAX_BATCHES.
  */
 #[AsMessageHandler]
 final readonly class SyncBatchHandler
@@ -28,11 +32,13 @@ final readonly class SyncBatchHandler
     public const DELAY_MS = 5_000;
     public const RETRY_DELAY_MS = 60_000;
     public const MAX_ATTEMPTS = 3;
+    public const MAX_CONSECUTIVE_SKIPS = 3;
     /** Guards against a shop whose pages never come up short (an API ignoring the page parameter). */
     public const MAX_BATCHES = 500;
 
     public function __construct(
         private EntityManagerInterface $em,
+        private ManagerRegistry $doctrine,
         private MessageBusInterface $bus,
         private ShopSyncs $syncs,
         private ProductUpdater $productUpdater,
@@ -50,39 +56,19 @@ final readonly class SyncBatchHandler
 
         try {
             $batch = $sync->fetch($message->cursor);
+            $this->productUpdater->updateProducts($batch->items);
         } catch (\Throwable $e) {
-            $attempt = $message->attempt + 1;
-            if ($attempt < self::MAX_ATTEMPTS) {
-                $this->bus->dispatch(new SyncBatchMessage($run->getId(), $message->cursor, $attempt), [new DelayStamp(self::RETRY_DELAY_MS)]);
-
-                return;
-            }
-
-            $this->logger->error('Sync {source}: skipped batch {cursor} after {attempts} failed attempts', [
-                'source' => $run->getSource(),
-                'cursor' => $message->cursor,
-                'attempts' => $attempt,
-                'exception' => $e,
-            ]);
-            $run->recordBatch(skipped: true);
-            $this->queueNext($run, $message->cursor + 1);
+            $this->handleFailure($message, $e);
 
             return;
         }
-
-        $this->productUpdater->updateProducts($batch->items);
 
         // updateProducts() cleared the entity manager
         $run = $this->em->find(SyncRun::class, $message->runId);
         $run->recordBatch();
 
         if (null === $batch->nextCursor) {
-            $run->finish(SyncRunStatus::Completed);
-            $this->em->flush();
-
-            if (null !== $days = $sync->getDeleteProductsOlderThanDays()) {
-                $this->productUpdater->markProductsAsDeletedIfOlderThanDays($days, $run->getSource());
-            }
+            $this->complete($run, $sync);
 
             return;
         }
@@ -90,14 +76,70 @@ final readonly class SyncBatchHandler
         $this->queueNext($run, $batch->nextCursor);
     }
 
+    private function handleFailure(SyncBatchMessage $message, \Throwable $e): void
+    {
+        if (!$this->em->isOpen()) {
+            // A failed flush in updateProducts() closed it; the worker would only reset it after this message.
+            // Reset in place, so the injected entity manager (here and in ProductUpdater) works again.
+            $this->doctrine->resetManager();
+        }
+
+        $attempt = $message->attempt + 1;
+        if ($attempt < self::MAX_ATTEMPTS) {
+            $this->bus->dispatch(new SyncBatchMessage($message->runId, $message->cursor, $attempt), [new DelayStamp(self::RETRY_DELAY_MS)]);
+
+            return;
+        }
+
+        // reloaded: updateProducts() may have cleared or reset the entity manager before it failed
+        $run = $this->em->find(SyncRun::class, $message->runId);
+        $run->recordBatch(skipped: true);
+
+        // The cursor stays off the first line, which is what Discord deduplicates on: an outage alerts once.
+        $this->logger->error("Sync {source}: skipped a batch after {attempts} failed attempts\nCursor {cursor}", [
+            'source' => $run->getSource(),
+            'cursor' => $message->cursor,
+            'attempts' => $attempt,
+            'exception' => $e,
+        ]);
+
+        if ($run->getConsecutiveSkippedBatches() >= self::MAX_CONSECUTIVE_SKIPS) {
+            $this->abort($run, 'Sync {source}: aborted after {skipped} skipped batches in a row', [
+                'skipped' => $run->getConsecutiveSkippedBatches(),
+            ]);
+
+            return;
+        }
+
+        $this->queueNext($run, $message->cursor + 1);
+    }
+
+    private function complete(SyncRun $run, ShopSync $sync): void
+    {
+        $run->finish(SyncRunStatus::Completed);
+        $this->em->flush();
+
+        if (null === $days = $sync->getDeleteProductsOlderThanDays()) {
+            return;
+        }
+
+        if ($run->getSkippedBatches() > 0) {
+            // A warning, not an error: the skipped batches were reported already.
+            $this->logger->warning('Sync {source}: stale products were not deleted, because {skipped} batches were skipped', [
+                'source' => $run->getSource(),
+                'skipped' => $run->getSkippedBatches(),
+            ]);
+
+            return;
+        }
+
+        $this->productUpdater->markProductsAsDeletedIfOlderThanDays($days, $run->getSource());
+    }
+
     private function queueNext(SyncRun $run, int $cursor): void
     {
         if ($run->getBatches() >= self::MAX_BATCHES) {
-            $run->finish(SyncRunStatus::Aborted);
-            $this->em->flush();
-
-            $this->logger->error('Sync {source}: aborted after {batches} batches without reaching the last one', [
-                'source' => $run->getSource(),
+            $this->abort($run, 'Sync {source}: aborted after {batches} batches without reaching the last one', [
                 'batches' => $run->getBatches(),
             ]);
 
@@ -106,5 +148,13 @@ final readonly class SyncBatchHandler
 
         $this->em->flush();
         $this->bus->dispatch(new SyncBatchMessage($run->getId(), $cursor), [new DelayStamp(self::DELAY_MS)]);
+    }
+
+    private function abort(SyncRun $run, string $message, array $context): void
+    {
+        $run->finish(SyncRunStatus::Aborted);
+        $this->em->flush();
+
+        $this->logger->error($message, ['source' => $run->getSource()] + $context);
     }
 }
