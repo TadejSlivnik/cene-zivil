@@ -29,10 +29,18 @@ final class LidlServiceTest extends TestCase
         };
     }
 
+    /** The first page of $response, fetched and parsed the way LidlSync does. */
+    private function items(array $response): array
+    {
+        $service = $this->service($response);
+
+        return $service->parseItems($service->getPage(1));
+    }
+
     public function testParsesPage(): void
     {
         $service = $this->service(Fixtures::json('shops/lidl.json'));
-        $items = $service->getProductsData(3);
+        $items = $service->parseItems($service->getPage(3));
 
         self::assertStringContainsString('offset=200&fetchsize=100', $service->requestedUrls[0]);
         self::assertCount(3, $items, 'items without a title are skipped');
@@ -61,7 +69,7 @@ final class LidlServiceTest extends TestCase
 
     public function testLidlPlusPriceWins(): void
     {
-        $items = $this->service(Fixtures::json('shops/lidl.json'))->getProductsData(1);
+        $items = $this->items(Fixtures::json('shops/lidl.json'));
 
         self::assertSame(0.89, $items[1]['price']);
         self::assertSame(1.19, $items[1]['regularPrice']);
@@ -72,7 +80,7 @@ final class LidlServiceTest extends TestCase
 
     public function testProductWithoutBasePriceIsSoldPerPiece(): void
     {
-        $items = $this->service(Fixtures::json('shops/lidl.json'))->getProductsData(1);
+        $items = $this->items(Fixtures::json('shops/lidl.json'));
 
         self::assertSame(['kos', 1], [$items[2]['unit'], $items[2]['unitQuantity']]);
         self::assertEqualsWithDelta(12.99, $items[2]['unitPrice'], 0.000001);
@@ -83,12 +91,12 @@ final class LidlServiceTest extends TestCase
     {
         $this->expectException(\InvalidArgumentException::class);
 
-        $this->service([])->getProductsData(0);
+        $this->service([])->getPage(0);
     }
 
     public function testFirstOfSeveralLidlPlusOffersIsUsed(): void
     {
-        $items = $this->service(['items' => [[
+        $items = $this->items(['items' => [[
             'gridbox' => [
                 'id' => '11000077',
                 'meta' => ['fullTitle' => 'Jogurt'],
@@ -101,7 +109,7 @@ final class LidlServiceTest extends TestCase
                     'price' => ['price' => 0.79],
                 ],
             ],
-        ]]])->getProductsData(1);
+        ]]]);
 
         self::assertCount(1, $items);
         self::assertSame(0.59, $items[0]['price']);
@@ -110,13 +118,13 @@ final class LidlServiceTest extends TestCase
 
     public function testPagePastTheEndIsEmpty(): void
     {
-        self::assertSame([], $this->service(['numFound' => 200, 'items' => []])->getProductsData(3));
+        self::assertSame([], $this->service(['numFound' => 200, 'items' => []])->getPage(3));
     }
 
     public function testFailedResponseThrows(): void
     {
         $this->expectExceptionMessageIs('No data found.');
 
-        $this->service([])->getProductsData(1); // getJson() returns [] when the request fails
+        $this->service([])->getPage(1); // getJson() returns [] when the request fails
     }
 }

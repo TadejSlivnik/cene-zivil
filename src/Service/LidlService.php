@@ -9,11 +9,6 @@ class LidlService extends AbstractShopService
     // Lidl API supports fetching a maximum of 100 items per request
     public const ITEMS_PER_PAGE = 100;
 
-    public function getProductsData(int $page = 1): array
-    {
-        return $this->parseItems($this->getPage($page));
-    }
-
     /**
      * The raw entries of a result page, up to ITEMS_PER_PAGE of them. Pagination counts these rather than the parsed
      * items, because parseItems() skips entries.
@@ -106,31 +101,6 @@ class LidlService extends AbstractShopService
         }
 
         return $data;
-    }
-
-    public function getProductLinks(): array
-    {
-        $sitemap = file_get_contents('https://www.lidl.si/p/export/SI/sl/product_sitemap.xml.gz', false, $this->streamContext());
-        if (false === $sitemap) {
-            throw new \Exception('Failed to load sitemap');
-        }
-        $sitemap = gzdecode($sitemap);
-        if (false === $sitemap) {
-            throw new \Exception('Failed to decode gzipped sitemap');
-        }
-        $xml = simplexml_load_string($sitemap);
-        if (false === $xml) {
-            throw new \Exception('Failed to load XML file');
-        }
-        $links = [];
-        foreach ($xml->url as $url) {
-            $loc = (string) $url->loc;
-            if (false !== strpos($loc, '/p/')) {
-                $links[] = $loc;
-            }
-        }
-
-        return $links;
     }
 
     public function getProductData(string $url): array
