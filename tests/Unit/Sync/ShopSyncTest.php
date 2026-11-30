@@ -11,6 +11,7 @@ use App\Sync\Shop\HoferSync;
 use App\Sync\Shop\LidlSync;
 use App\Sync\Shop\TusSync;
 use App\Sync\SyncBatch;
+use App\Tests\Support\Fixtures;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -43,6 +44,12 @@ final class ShopSyncTest extends TestCase
         self::assertNull(SyncBatch::fromPage([], 3, 2)->nextCursor);
     }
 
+    public function testFromPageCountsTheShopsEntriesWhenGiven(): void
+    {
+        self::assertSame(4, SyncBatch::fromPage([1], 3, 2, pageCount: 2)->nextCursor, 'a full page, parsing skipped one entry');
+        self::assertNull(SyncBatch::fromPage([1], 3, 2, pageCount: 1)->nextCursor);
+    }
+
     public function testDmFetchesItsCategoriesInOrder(): void
     {
         $dm = $this->createMock(DmService::class);
@@ -54,9 +61,31 @@ final class ShopSyncTest extends TestCase
     public function testLidlPagesStartAtOne(): void
     {
         $lidl = $this->createMock(LidlService::class);
-        $lidl->expects(self::once())->method('getProductsData')->with(1)->willReturn(array_fill(0, LidlService::ITEMS_PER_PAGE, []));
+        $lidl->expects(self::once())->method('getPage')->with(1)->willReturn(array_fill(0, LidlService::ITEMS_PER_PAGE, []));
 
         self::assertSame(1, (new LidlSync($lidl))->fetch(0)->nextCursor);
+    }
+
+    public function testLidlPageWithSkippedEntriesIsNotTheLastOne(): void
+    {
+        // a full page, of which parsing keeps only one: entries without a title are skipped
+        $entries = array_fill(0, LidlService::ITEMS_PER_PAGE - 1, ['gridbox' => ['id' => '1', 'meta' => [], 'data' => []]]);
+        $entries[] = Fixtures::json('shops/lidl.json')['items'][0];
+        $lidl = $this->getMockBuilder(LidlService::class)->onlyMethods(['getPage'])->getMock();
+        $lidl->expects(self::once())->method('getPage')->with(1)->willReturn($entries);
+
+        $batch = (new LidlSync($lidl))->fetch(0);
+
+        self::assertCount(1, $batch->items);
+        self::assertSame(1, $batch->nextCursor);
+    }
+
+    public function testLidlShortPageIsTheLastOne(): void
+    {
+        $lidl = $this->createMock(LidlService::class);
+        $lidl->expects(self::once())->method('getPage')->with(3)->willReturn(array_fill(0, LidlService::ITEMS_PER_PAGE - 1, []));
+
+        self::assertNull((new LidlSync($lidl))->fetch(2)->nextCursor);
     }
 
     public function testHoferPagesStartAtZero(): void

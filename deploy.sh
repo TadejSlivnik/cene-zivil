@@ -16,6 +16,10 @@ rm -rf var/build-before-pull
 # --no-dev skips the test and analysis tools.
 composer install --no-dev --no-interaction
 
+# Right after the install, which put the new code live: the schema must not wait for the asset build, which takes
+# minutes and may fail.
+php bin/console d:m:m -n
+
 # Build into a staging directory and swap it in, so pages never see a half-built public/build.
 npm ci --no-audit --no-fund
 rm -rf public/build-next public/build-prev
@@ -23,8 +27,6 @@ ENCORE_OUTPUT_PATH=public/build-next npm run build
 [ -d public/build ] && mv public/build public/build-prev
 mv public/build-next public/build
 rm -rf public/build-prev
-
-php bin/console d:m:m -n
 
 # The worker (deploy/cene-zivil-scheduler.service) keeps the old code loaded: ask it to exit after the message it is
 # handling, and systemd starts it again on the new code. Queued sync batches wait in messenger_messages meanwhile.

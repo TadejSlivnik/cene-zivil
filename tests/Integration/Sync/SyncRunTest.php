@@ -59,6 +59,7 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame([0, 1], $sync->fetched);
         self::assertSame(SyncRunStatus::Completed, $run->getStatus());
         self::assertSame(2, $run->getBatches());
+        self::assertSame(3, $run->getItems());
         self::assertNotNull($run->getFinishedAt());
 
         $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
@@ -152,9 +153,27 @@ final class SyncRunTest extends KernelTestCase
         $stale = $this->createProduct(['source' => Product::SOURCE_DM, 'productId' => 'dm-stale']);
         $this->backdate($stale, 'updated_at', new \DateTime('-400 days'));
 
-        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([], null)], deleteProductsOlderThanDays: null));
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item()], null)], deleteProductsOlderThanDays: null));
 
         self::assertNull($this->findProduct(Product::SOURCE_DM, 'dm-stale')->getDeletedAt());
+    }
+
+    public function testRunWithoutAnyProductsDeletesNothing(): void
+    {
+        // every category answers with an empty list: the shop blocks the sync, or renumbered its categories
+        $stale = $this->createProduct(['source' => Product::SOURCE_HOFER, 'productId' => 'h-stale']);
+        $this->backdate($stale, 'updated_at', new \DateTime('-40 days'));
+        $sync = new FakeShopSync(Product::SOURCE_HOFER, [
+            0 => new SyncBatch([], 1),
+            1 => new SyncBatch([], null),
+        ], deleteProductsOlderThanDays: 30);
+
+        $run = $this->runSync($sync);
+
+        self::assertSame(SyncRunStatus::Completed, $run->getStatus());
+        self::assertSame(0, $run->getItems());
+        self::assertNull($this->findProduct(Product::SOURCE_HOFER, 'h-stale')->getDeletedAt());
+        self::assertTrue($this->logs->hasErrorThatContains('Sync hofer: the run completed without fetching any products'));
     }
 
     public function testFailedFetchIsRetriedAfterAMinute(): void

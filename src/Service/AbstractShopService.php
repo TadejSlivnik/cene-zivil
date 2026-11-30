@@ -4,6 +4,16 @@ namespace App\Service;
 
 abstract class AbstractShopService
 {
+    /** Seconds to wait for a shop's server to accept the connection. */
+    protected const CONNECT_TIMEOUT = 10;
+    /**
+     * Seconds a request may go without receiving data. A sync batch runs inside the one worker, which handles a
+     * message at a time, so a request that hangs must fail rather than block every sync and scheduled command.
+     */
+    protected const READ_TIMEOUT = 60;
+    /** Seconds a curl request may take in all, a response that trickles in included. */
+    protected const TOTAL_TIMEOUT = 300;
+
     abstract public function getProductData(string $url): array;
 
     public function curlRequest(string $url, array $data = [], array $headers = []): ?array
@@ -11,6 +21,11 @@ abstract class AbstractShopService
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, static::CONNECT_TIMEOUT);
+        curl_setopt($ch, CURLOPT_TIMEOUT, static::TOTAL_TIMEOUT);
+        // under 1 byte a second for READ_TIMEOUT seconds: the server stopped sending
+        curl_setopt($ch, CURLOPT_LOW_SPEED_LIMIT, 1);
+        curl_setopt($ch, CURLOPT_LOW_SPEED_TIME, static::READ_TIMEOUT);
 
         $headers[] = 'Content-Type: application/json';
 
@@ -27,12 +42,8 @@ abstract class AbstractShopService
 
         $response = curl_exec($ch);
         if (false === $response) {
-            $error = curl_error($ch);
-            curl_close($ch);
-            throw new \Exception("Curl error: $error");
+            throw new \Exception('Curl error: '.curl_error($ch));
         }
-
-        curl_close($ch);
 
         $response = json_decode($response, true);
 
@@ -41,7 +52,7 @@ abstract class AbstractShopService
 
     public function getHtml(string $url): string
     {
-        $html = file_get_contents($url);
+        $html = file_get_contents($url, false, $this->streamContext());
         if (false === $html) {
             throw new \Exception('Failed to load HTML file');
         }
@@ -51,12 +62,21 @@ abstract class AbstractShopService
 
     public function getJson(string $url): array
     {
-        $json = file_get_contents($url);
+        $json = file_get_contents($url, false, $this->streamContext());
         if (false === $json) {
             return [];
         }
 
         return json_decode($json, true);
+    }
+
+    /**
+     * For file_get_contents(): fails a request that receives no data for READ_TIMEOUT seconds (PHP's
+     * default_socket_timeout would apply otherwise).
+     */
+    protected function streamContext()
+    {
+        return stream_context_create(['http' => ['timeout' => static::READ_TIMEOUT]]);
     }
 
     public function parsePrice(string $price): float

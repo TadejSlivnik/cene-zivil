@@ -104,7 +104,6 @@ class GeminiApi
         curl_setopt($ch, CURLOPT_TIMEOUT, 60);
 
         $response = curl_exec($ch);
-        curl_close($ch);
 
         $response = json_decode($response, true);
         if (isset($response['error'])) {

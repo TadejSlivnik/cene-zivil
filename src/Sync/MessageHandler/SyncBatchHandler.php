@@ -18,8 +18,8 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 /**
  * Fetches one batch, stores its products and queues the next batch after a pause, so a run walks a shop's catalog
  * one batch at a time. The last batch completes the run and soft-deletes the shop's stale products, but only if no
- * batch was skipped: a run that didn't see the whole catalog (a batch skipped, the run aborted, superseded, or stuck
- * on a crash) deletes nothing.
+ * batch was skipped and the run fetched any products: a run that didn't see the whole catalog (a batch skipped, the
+ * run aborted, superseded, or stuck on a crash, or the shop answering with nothing) deletes nothing.
  *
  * A batch whose fetch or store fails is retried after a minute; after MAX_ATTEMPTS it is skipped and logged, so one
  * broken category cannot stop the rest of the run. MAX_CONSECUTIVE_SKIPS skipped batches in a row abort the run: the
@@ -68,7 +68,7 @@ final readonly class SyncBatchHandler
         if (!$run->isRunning()) {
             return; // superseded while this batch was fetched; the products are stored, but the run must not complete
         }
-        $run->recordBatch();
+        $run->recordBatch(count($batch->items));
 
         if (null === $batch->nextCursor) {
             $this->complete($run, $sync);
@@ -96,7 +96,7 @@ final readonly class SyncBatchHandler
 
         // reloaded: updateProducts() may have cleared or reset the entity manager before it failed
         $run = $this->em->find(SyncRun::class, $message->runId);
-        $run->recordBatch(skipped: true);
+        $run->recordSkippedBatch();
 
         // The cursor stays off the first line, which is what Discord deduplicates on: an outage alerts once.
         $this->logger->error("Sync {source}: skipped a batch after {attempts} failed attempts\nCursor {cursor}", [
@@ -121,6 +121,16 @@ final readonly class SyncBatchHandler
     {
         $run->finish(SyncRunStatus::Completed);
         $this->em->flush();
+
+        if (0 === $run->getItems()) {
+            // An error, and no deleting: the shop answers, but with nothing (it blocks the sync, or its API or
+            // categories changed). Deleting would remove every product of the shop.
+            $this->logger->error('Sync {source}: the run completed without fetching any products', [
+                'source' => $run->getSource(),
+            ]);
+
+            return;
+        }
 
         if (null === $days = $sync->getDeleteProductsOlderThanDays()) {
             return;

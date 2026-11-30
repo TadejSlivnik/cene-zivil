@@ -11,6 +11,15 @@ class LidlService extends AbstractShopService
 
     public function getProductsData(int $page = 1): array
     {
+        return $this->parseItems($this->getPage($page));
+    }
+
+    /**
+     * The raw entries of a result page, up to ITEMS_PER_PAGE of them. Pagination counts these rather than the parsed
+     * items, because parseItems() skips entries.
+     */
+    public function getPage(int $page): array
+    {
         if ($page < 1) {
             throw new \InvalidArgumentException('Page number must be greater than 0.');
         }
@@ -26,7 +35,15 @@ class LidlService extends AbstractShopService
             throw new \Exception('No data found.');
         }
 
-        $items = array_column($items, 'gridbox');
+        return $items;
+    }
+
+    /**
+     * Normalizes a page's entries; entries without an id, a title or product data are skipped.
+     */
+    public function parseItems(array $entries): array
+    {
+        $items = array_column($entries, 'gridbox');
 
         $data = [];
         foreach ($items as $item) {
@@ -93,7 +110,7 @@ class LidlService extends AbstractShopService
 
     public function getProductLinks(): array
     {
-        $sitemap = file_get_contents('https://www.lidl.si/p/export/SI/sl/product_sitemap.xml.gz');
+        $sitemap = file_get_contents('https://www.lidl.si/p/export/SI/sl/product_sitemap.xml.gz', false, $this->streamContext());
         if (false === $sitemap) {
             throw new \Exception('Failed to load sitemap');
         }

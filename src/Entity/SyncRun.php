@@ -39,6 +39,10 @@ class SyncRun
     #[ORM\Column(options: ['default' => 0])]
     private int $consecutiveSkippedBatches = 0;
 
+    /** Items in the stored batches. A run that completes without any deletes nothing: the shop answered with nothing. */
+    #[ORM\Column(options: ['default' => 0])]
+    private int $items = 0;
+
     public function __construct(string $source)
     {
         $this->source = $source;
@@ -85,15 +89,23 @@ class SyncRun
         return $this->consecutiveSkippedBatches;
     }
 
-    public function recordBatch(bool $skipped = false): void
+    public function getItems(): int
+    {
+        return $this->items;
+    }
+
+    public function recordBatch(int $items): void
     {
         ++$this->batches;
-        if ($skipped) {
-            ++$this->skippedBatches;
-            ++$this->consecutiveSkippedBatches;
-        } else {
-            $this->consecutiveSkippedBatches = 0;
-        }
+        $this->items += $items;
+        $this->consecutiveSkippedBatches = 0;
+    }
+
+    public function recordSkippedBatch(): void
+    {
+        ++$this->batches;
+        ++$this->skippedBatches;
+        ++$this->consecutiveSkippedBatches;
     }
 
     public function finish(SyncRunStatus $status): void

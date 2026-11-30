@@ -22,7 +22,9 @@ final class LidlSync implements ShopSync
     public function fetch(int $cursor): SyncBatch
     {
         // Lidl's pages start at 1
-        return SyncBatch::fromPage($this->lidlService->getProductsData($cursor + 1), $cursor, LidlService::ITEMS_PER_PAGE);
+        $entries = $this->lidlService->getPage($cursor + 1);
+
+        return SyncBatch::fromPage($this->lidlService->parseItems($entries), $cursor, LidlService::ITEMS_PER_PAGE, count($entries));
     }
 
     public function getDeleteProductsOlderThanDays(): ?int
