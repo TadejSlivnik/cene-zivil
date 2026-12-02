@@ -34,7 +34,7 @@ jobs:
 
     env:
       APP_ENV: dev
-      # Matches the default in .env.test; also used by the dev kernel that PHPStan boots
+      # The MariaDB service above; overrides .env.test (the shared dev server). Also used by the dev kernel that PHPStan boots
       DATABASE_URL: mysql://root:root@127.0.0.1:3306/app?serverVersion=mariadb-11.3.0&charset=utf8mb4
 
     steps:
