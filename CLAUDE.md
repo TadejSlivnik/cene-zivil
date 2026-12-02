@@ -34,7 +34,7 @@ php bin/console app:queue:image [all]     # pulls EANs out of product images wit
 php bin/console app:sitemap
 php bin/console app:json-output | app:json-output-spar   # export to var/dump/gtin-dump/
 
-# Dev and test only (tests/Seed): fill an EMPTY database with 120 products and 12 weeks of price history
+# Dev and test only (tests/Seed): fill an EMPTY database with products and price history
 php bin/console app:seed
 ```
 
@@ -48,7 +48,7 @@ bin/check-production   # after a push to master: waits for the deploy, then chec
 
 Test layout: `tests/Unit` (helpers, entities, shop parsing against `tests/Fixtures/shops/*`, never the network), `tests/Functional` (controller via WebTestCase), `tests/Integration` (sync runs driven batch by batch with `tests/Support/FakeShopSync`, commands, the schedule). DAMADoctrineTestBundle rolls back each test's transaction. `tests/Support/ProductFactory` creates products; use `backdate()` for `created_at`/`updated_at`, since Gedmo overwrites them on flush. The `async` transport is `in-memory://` in tests; read queued messages with `getSent()`, because `get()` hides delayed ones. A service can only be replaced in the test container before it is first used. Functional tests need `public/build` (run `npm run build` first); in CI the frontend job builds it and the PHP job downloads it as an artifact.
 
-**Seed data for screenshots:** run `app:seed` only when a change needs screenshots of pages that show products and the database has no products yet. Backend-only changes, and databases that already have products, skip it. It imports the stored shop responses in `tests/Fixtures/seed/<days ago>/<source>.json` through the real shop services and `ProductUpdater`, refuses to run when the `product` table has any rows, and has no wipe mode, so point it at a fresh, migrated database of your own. Never reuse `tests/Fixtures/shops/*` for seed data: those are parser edge cases.
+**Seed data for screenshots:** run `app:seed` only when a change needs screenshots of pages that show products and the database has no products yet. Backend-only changes, and databases that already have products, skip it. It refuses to run when the `product` table has any rows and has no wipe mode, so point it at a fresh, migrated database of your own. Never reuse `tests/Fixtures/shops/*` for seed data: those are parser edge cases.
 
 ## Architecture
 
