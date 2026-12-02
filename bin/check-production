@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Confirms production serves after a push to master. The deploy (deploy.sh, run by the push webhook) takes a few
+# minutes and leaves no version marker, so this waits first and then retries until every check passes or time runs
+# out. The whole run stays under 10 minutes.
+#
+# Checks: the homepage (it lists discounted products, so it queries the database), the legal pages, robots.txt, and
+# the stylesheet and scripts the homepage links to. deploy.sh builds public/build on the server, so a broken asset
+# build shows up only there. A search would also query the database but is counted in SearchTermCount, so none runs.
+#
+#   bin/check-production                  # wait, then check https://www.cene-zivil.si
+#   CHECK_WAIT=0 bin/check-production     # check now, without waiting for a deploy
+#
+# Exits 0 when production serves; otherwise prints the URLs that failed with their status and exits 1.
+set -euo pipefail
+
+base=${CHECK_URL:-https://www.cene-zivil.si}
+wait_s=${CHECK_WAIT:-120}
+timeout_s=${CHECK_TIMEOUT:-420}
+retry_s=20
+
+failures=()
+
+status() {
+    curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "$1" 2>/dev/null || echo 000
+}
+
+check_once() {
+    failures=()
+    local path code home assets
+
+    for path in / /pravno-obvestilo /pogoji-uporabe /robots.txt; do
+        code=$(status "$base$path")
+        [ "$code" = 200 ] || failures+=("$code $base$path")
+    done
+
+    home=$(curl -fsS --max-time 20 "$base/" 2>/dev/null) || home=''
+    assets=$(grep -oE '/build/[^"]+\.(css|js)' <<<"$home" | sort -u) || assets=''
+    if ! grep -q '\.css$' <<<"$assets"; then
+        failures+=("no /build/*.css linked from $base/")
+    fi
+    for path in $assets; do
+        code=$(status "$base$path")
+        [ "$code" = 200 ] || failures+=("$code $base$path")
+    done
+
+    [ ${#failures[@]} -eq 0 ]
+}
+
+sleep "$wait_s"
+deadline=$((SECONDS + timeout_s))
+until check_once; do
+    if [ "$SECONDS" -ge "$deadline" ]; then
+        echo "production FAILED at $(date -u +%FT%TZ):" >&2
+        printf '  %s\n' "${failures[@]}" >&2
+        exit 1
+    fi
+    sleep "$retry_s"
+done
+echo "production OK at $(date -u +%FT%TZ)"

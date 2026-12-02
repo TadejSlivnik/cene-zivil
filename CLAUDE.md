@@ -40,6 +40,7 @@ composer test      # PHPUnit (needs MariaDB; DATABASE_URL in .env.test, override
 composer phpstan   # level 5, existing issues in phpstan-baseline.neon
 composer cs-fix    # PHP-CS-Fixer @Symfony
 composer ci        # validate + lint + cs + phpstan + test, as CI runs them
+bin/check-production   # after a push to master: waits for the deploy, then checks the live pages and built assets
 ```
 
 Test layout: `tests/Unit` (helpers, entities, shop parsing against `tests/Fixtures/shops/*`, never the network), `tests/Functional` (controller via WebTestCase), `tests/Integration` (sync runs driven batch by batch with `tests/Support/FakeShopSync`, commands, the schedule). DAMADoctrineTestBundle rolls back each test's transaction. `tests/Support/ProductFactory` creates products; use `backdate()` for `created_at`/`updated_at`, since Gedmo overwrites them on flush. The `async` transport is `in-memory://` in tests; read queued messages with `getSent()`, because `get()` hides delayed ones. A service can only be replaced in the test container before it is first used. Functional tests need `public/build` (run `npm run build` first); in CI the frontend job builds it and the PHP job downloads it as an artifact.
