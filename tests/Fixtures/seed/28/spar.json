@@ -1,0 +1,225 @@
+{
+    "hits": [
+        {
+            "id": "900001",
+            "masterValues": {
+                "title": "Alpsko mleko 3,5 % m.m., 1 l",
+                "product-number": "900001",
+                "price": 1.29,
+                "regular-price": null,
+                "price-per-unit": "1,29 € / 1 l",
+                "price-per-unit-number": 1.29
+            }
+        },
+        {
+            "id": "900002",
+            "masterValues": {
+                "title": "Jogurt navadni 3,2 % m.m., 180 g",
+                "product-number": "900002",
+                "price": 0.55,
+                "regular-price": null,
+                "price-per-unit": "3,06 € / 1 kg",
+                "price-per-unit-number": 3.06
+            }
+        },
+        {
+            "id": "900003",
+            "masterValues": {
+                "title": "Barcaffe Classic mleta kava, 400 g",
+                "product-number": "900003",
+                "price": 5.99,
+                "regular-price": null,
+                "price-per-unit": "14,98 € / 1 kg",
+                "price-per-unit-number": 14.98
+            }
+        },
+        {
+            "id": "900004",
+            "masterValues": {
+                "title": "Čajno maslo, 250 g",
+                "product-number": "900004",
+                "price": 2.99,
+                "best-price": 2.29,
+                "regular-price": 2.99,
+                "price-per-unit": "9,16 € / 1 kg",
+                "price-per-unit-number": 9.16
+            }
+        },
+        {
+            "id": "900005",
+            "masterValues": {
+                "title": "Jajca razreda M, hlevska reja, 10 kos",
+                "product-number": "900005",
+                "price": 3.09,
+                "regular-price": null,
+                "price-per-unit": "3,09 € / 1 kos",
+                "price-per-unit-number": 3.09
+            }
+        },
+        {
+            "id": "900006",
+            "masterValues": {
+                "title": "Toast kruh pšenični, 500 g",
+                "product-number": "900006",
+                "price": 1.45,
+                "regular-price": null,
+                "price-per-unit": "2,90 € / 1 kg",
+                "price-per-unit-number": 2.9
+            }
+        },
+        {
+            "id": "900007",
+            "masterValues": {
+                "title": "Banane, 1 kg",
+                "product-number": "900007",
+                "price": 1.59,
+                "regular-price": null,
+                "price-per-unit": "1,59 € / 1 kg",
+                "price-per-unit-number": 1.59
+            }
+        },
+        {
+            "id": "900008",
+            "masterValues": {
+                "title": "Sladkor kristal, 1 kg",
+                "product-number": "900008",
+                "price": 1.19,
+                "regular-price": null,
+                "price-per-unit": "1,19 € / 1 kg",
+                "price-per-unit-number": 1.19
+            }
+        },
+        {
+            "id": "900009",
+            "masterValues": {
+                "title": "Pšenična moka tip 500, 1 kg",
+                "product-number": "900009",
+                "price": 0.99,
+                "regular-price": null,
+                "price-per-unit": "0,99 € / 1 kg",
+                "price-per-unit-number": 0.99
+            }
+        },
+        {
+            "id": "900010",
+            "masterValues": {
+                "title": "Sončnično olje, 1 l",
+                "product-number": "900010",
+                "price": 2.49,
+                "regular-price": null,
+                "price-per-unit": "2,49 € / 1 l",
+                "price-per-unit-number": 2.49
+            }
+        },
+        {
+            "id": "900011",
+            "masterValues": {
+                "title": "Barilla Spaghetti n.5, 500 g",
+                "product-number": "900011",
+                "price": 1.25,
+                "regular-price": null,
+                "price-per-unit": "2,50 € / 1 kg",
+                "price-per-unit-number": 2.5
+            }
+        },
+        {
+            "id": "900012",
+            "masterValues": {
+                "title": "Riž dolgozrnati, 1 kg",
+                "product-number": "900012",
+                "price": 2.29,
+                "regular-price": null,
+                "price-per-unit": "2,29 € / 1 kg",
+                "price-per-unit-number": 2.29
+            }
+        },
+        {
+            "id": "900013",
+            "masterValues": {
+                "title": "Radenska Classic mineralna voda, 1,5 l",
+                "product-number": "900013",
+                "price": 0.89,
+                "regular-price": null,
+                "price-per-unit": "0,59 € / 1 l",
+                "price-per-unit-number": 0.59
+            }
+        },
+        {
+            "id": "900014",
+            "masterValues": {
+                "title": "Milka mlečna čokolada, 100 g",
+                "product-number": "900014",
+                "price": 1.69,
+                "regular-price": null,
+                "price-per-unit": "16,90 € / 1 kg",
+                "price-per-unit-number": 16.9
+            }
+        },
+        {
+            "id": "900015",
+            "masterValues": {
+                "title": "Paloma toaletni papir 3-slojni, 10 rol",
+                "product-number": "900015",
+                "price": 4.49,
+                "regular-price": null,
+                "price-per-unit": "4,49 € / 1 kos",
+                "price-per-unit-number": 4.49
+            }
+        },
+        {
+            "id": "900016",
+            "masterValues": {
+                "title": "Colgate Total zobna pasta, 75 ml",
+                "product-number": "900016",
+                "price": 2.69,
+                "regular-price": null,
+                "price-per-unit": "35,87 € / 1 l",
+                "price-per-unit-number": 35.87
+            }
+        },
+        {
+            "id": "900017",
+            "masterValues": {
+                "title": "Head & Shoulders šampon Classic Clean, 250 ml",
+                "product-number": "900017",
+                "price": 4.29,
+                "regular-price": null,
+                "price-per-unit": "17,16 € / 1 l",
+                "price-per-unit-number": 17.16
+            }
+        },
+        {
+            "id": "900018",
+            "masterValues": {
+                "title": "Aluminijasta folija, 10 m",
+                "product-number": "900018",
+                "price": 1.99,
+                "regular-price": null,
+                "price-per-unit": "0,20 € / 1 m",
+                "price-per-unit-number": 0.2
+            }
+        },
+        {
+            "id": "900091",
+            "masterValues": {
+                "title": "S-Budget čips s papriko, 150 g",
+                "product-number": "900091",
+                "price": 0.99,
+                "regular-price": null,
+                "price-per-unit": "6,60 € / 1 kg",
+                "price-per-unit-number": 6.6
+            }
+        },
+        {
+            "id": "900092",
+            "masterValues": {
+                "title": "Spar Natur*pur bio jabolčni sok, 1 l",
+                "product-number": "900092",
+                "price": 1.79,
+                "regular-price": null,
+                "price-per-unit": "1,79 € / 1 l",
+                "price-per-unit-number": 1.79
+            }
+        }
+    ]
+}
