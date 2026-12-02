@@ -1,0 +1,359 @@
+{
+    "numFound": 20,
+    "items": [
+        {
+            "gridbox": {
+                "id": "90000001",
+                "meta": {
+                    "fullTitle": "Pilos Polnomastno mleko 3,5 %, 1 l"
+                },
+                "data": {
+                    "canonicalPath": "/p/pilos-polnomastno-mleko-3-5-1-l/p90000001",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.99,
+                        "basePrice": {
+                            "text": "1 l = 0,99"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000002",
+                "meta": {
+                    "fullTitle": "Pilos Navadni jogurt 3,2 %, 180 g"
+                },
+                "data": {
+                    "canonicalPath": "/p/pilos-navadni-jogurt-3-2-180-g/p90000002",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.39,
+                        "basePrice": {
+                            "text": "1 kg = 2,17"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000003",
+                "meta": {
+                    "fullTitle": "Bellarom Mleta kava Classic, 500 g"
+                },
+                "data": {
+                    "canonicalPath": "/p/bellarom-mleta-kava-classic-500-g/p90000003",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 4.29,
+                        "basePrice": {
+                            "text": "1 kg = 8,58"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000004",
+                "meta": {
+                    "fullTitle": "Pilos Čajno maslo, 250 g"
+                },
+                "data": {
+                    "canonicalPath": "/p/pilos-cajno-maslo-250-g/p90000004",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.99,
+                        "basePrice": {
+                            "text": "1 kg = 7,96"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000005",
+                "meta": {
+                    "fullTitle": "Jajca M, hlevska reja, 10 kos"
+                },
+                "data": {
+                    "canonicalPath": "/p/jajca-m-hlevska-reja-10-kos/p90000005",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 2.39
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000006",
+                "meta": {
+                    "fullTitle": "Pšenični toast, 500 g"
+                },
+                "data": {
+                    "canonicalPath": "/p/psenicni-toast-500-g/p90000006",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.95,
+                        "basePrice": {
+                            "text": "1 kg = 1,90"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000007",
+                "meta": {
+                    "fullTitle": "Banane, 1 kg"
+                },
+                "data": {
+                    "canonicalPath": "/p/banane-1-kg/p90000007",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.29,
+                        "basePrice": {
+                            "text": "1 kg = 1,29"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000008",
+                "meta": {
+                    "fullTitle": "Belbake Sladkor kristal, 1 kg"
+                },
+                "data": {
+                    "canonicalPath": "/p/belbake-sladkor-kristal-1-kg/p90000008",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.95,
+                        "basePrice": {
+                            "text": "1 kg = 0,95"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000009",
+                "meta": {
+                    "fullTitle": "Belbake Pšenična moka tip 500, 1 kg"
+                },
+                "data": {
+                    "canonicalPath": "/p/belbake-psenicna-moka-tip-500-1-kg/p90000009",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.79,
+                        "basePrice": {
+                            "text": "1 kg = 0,79"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000010",
+                "meta": {
+                    "fullTitle": "Vita D'or Sončnično olje, 1 l"
+                },
+                "data": {
+                    "canonicalPath": "/p/vita-d-or-soncnicno-olje-1-l/p90000010",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.85,
+                        "basePrice": {
+                            "text": "1 l = 1,85"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000011",
+                "meta": {
+                    "fullTitle": "Combino Špageti, 500 g"
+                },
+                "data": {
+                    "canonicalPath": "/p/combino-spageti-500-g/p90000011",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.75,
+                        "basePrice": {
+                            "text": "1 kg = 1,50"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000012",
+                "meta": {
+                    "fullTitle": "Golden Sun Riž dolgozrnati, 1 kg"
+                },
+                "data": {
+                    "canonicalPath": "/p/golden-sun-riz-dolgozrnati-1-kg/p90000012",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.55,
+                        "basePrice": {
+                            "text": "1 kg = 1,55"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000013",
+                "meta": {
+                    "fullTitle": "Saskia Naravna mineralna voda, 1,5 l"
+                },
+                "data": {
+                    "canonicalPath": "/p/saskia-naravna-mineralna-voda-1-5-l/p90000013",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.29,
+                        "basePrice": {
+                            "text": "1 l = 0,19"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000014",
+                "meta": {
+                    "fullTitle": "Fin Carré Mlečna čokolada, 100 g"
+                },
+                "data": {
+                    "canonicalPath": "/p/fin-carr-mlecna-cokolada-100-g/p90000014",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.85,
+                        "basePrice": {
+                            "text": "1 kg = 8,50"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000015",
+                "meta": {
+                    "fullTitle": "Floralys Toaletni papir 3-slojni, 10 rol"
+                },
+                "data": {
+                    "canonicalPath": "/p/floralys-toaletni-papir-3-slojni-10-rol/p90000015",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 3.29
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000018",
+                "meta": {
+                    "fullTitle": "Aluminijasta folija, 10 m"
+                },
+                "data": {
+                    "canonicalPath": "/p/aluminijasta-folija-10-m/p90000018",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.45,
+                        "basePrice": {
+                            "text": "1 m = 0,15"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000091",
+                "meta": {
+                    "fullTitle": "Pilos Edamec, narezan, 250 g"
+                },
+                "data": {
+                    "canonicalPath": "/p/pilos-edamec-narezan-250-g/p90000091",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.99,
+                        "basePrice": {
+                            "text": "1 kg = 7,96"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000092",
+                "meta": {
+                    "fullTitle": "Jabolka Gala, 1 kg"
+                },
+                "data": {
+                    "canonicalPath": "/p/jabolka-gala-1-kg/p90000092",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.49,
+                        "basePrice": {
+                            "text": "1 kg = 1,49"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000093",
+                "meta": {
+                    "fullTitle": "Solevita Pomarančni sok 100 %, 1 l"
+                },
+                "data": {
+                    "canonicalPath": "/p/solevita-pomarancni-sok-100-1-l/p90000093",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 1.29,
+                        "basePrice": {
+                            "text": "1 l = 1,29"
+                        }
+                    }
+                }
+            }
+        },
+        {
+            "gridbox": {
+                "id": "90000094",
+                "meta": {
+                    "fullTitle": "W5 Detergent za posodo, 500 ml"
+                },
+                "data": {
+                    "canonicalPath": "/p/w5-detergent-za-posodo-500-ml/p90000094",
+                    "lidlPlus": [],
+                    "price": {
+                        "price": 0.89,
+                        "basePrice": {
+                            "text": "1 l = 1,78"
+                        }
+                    }
+                }
+            }
+        }
+    ]
+}
