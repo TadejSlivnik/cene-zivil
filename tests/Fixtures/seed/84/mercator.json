@@ -1,0 +1,344 @@
+{
+    "products": [
+        {
+            "itemId": "900001",
+            "url": "/izdelek/900001/alpsko-mleko-3-5-m-m-1-l",
+            "data": {
+                "name": "Alpsko mleko 3,5 % m.m., 1 l",
+                "price_per_unit_base": "1l",
+                "price_per_unit": "1.2900",
+                "invoice_unit": "Kos",
+                "current_price": "1.2900",
+                "normal_price": "1.2900",
+                "gtins": [
+                    {
+                        "gtin": "3830099000017"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900002",
+            "url": "/izdelek/900002/jogurt-navadni-3-2-m-m-180-g",
+            "data": {
+                "name": "Jogurt navadni 3,2 % m.m., 180 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "3.0600",
+                "invoice_unit": "Kos",
+                "current_price": "0.5500",
+                "normal_price": "0.5500",
+                "gtins": [
+                    {
+                        "gtin": "3830099100002"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900003",
+            "url": "/izdelek/900003/barcaffe-classic-mleta-kava-400-g",
+            "data": {
+                "name": "Barcaffe Classic mleta kava, 400 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "14.9800",
+                "invoice_unit": "Kos",
+                "current_price": "5.9900",
+                "normal_price": "5.9900",
+                "gtins": [
+                    {
+                        "gtin": "3830099000024"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900004",
+            "url": "/izdelek/900004/cajno-maslo-250-g",
+            "data": {
+                "name": "Čajno maslo, 250 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "11.9600",
+                "invoice_unit": "Kos",
+                "current_price": "2.9900",
+                "normal_price": "2.9900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100004"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900005",
+            "url": "/izdelek/900005/jajca-razreda-m-hlevska-reja-10-kos",
+            "data": {
+                "name": "Jajca razreda M, hlevska reja, 10 kos",
+                "price_per_unit_base": null,
+                "price_per_unit": null,
+                "invoice_unit": "Kos",
+                "current_price": "2.9900",
+                "normal_price": "2.9900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100005"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900006",
+            "url": "/izdelek/900006/toast-kruh-psenicni-500-g",
+            "data": {
+                "name": "Toast kruh pšenični, 500 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "2.9800",
+                "invoice_unit": "Kos",
+                "current_price": "1.4900",
+                "normal_price": "1.4900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100006"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900007",
+            "url": "/izdelek/900007/banane-1-kg",
+            "data": {
+                "name": "Banane, 1 kg",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "1.5900",
+                "invoice_unit": "Kos",
+                "current_price": "1.5900",
+                "normal_price": "1.5900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100007"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900008",
+            "url": "/izdelek/900008/sladkor-kristal-1-kg",
+            "data": {
+                "name": "Sladkor kristal, 1 kg",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "1.1900",
+                "invoice_unit": "Kos",
+                "current_price": "1.1900",
+                "normal_price": "1.1900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100008"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900009",
+            "url": "/izdelek/900009/psenicna-moka-tip-500-1-kg",
+            "data": {
+                "name": "Pšenična moka tip 500, 1 kg",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "0.8900",
+                "invoice_unit": "Kos",
+                "current_price": "0.8900",
+                "normal_price": "0.8900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100009"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900010",
+            "url": "/izdelek/900010/soncnicno-olje-1-l",
+            "data": {
+                "name": "Sončnično olje, 1 l",
+                "price_per_unit_base": "1l",
+                "price_per_unit": "2.4900",
+                "invoice_unit": "Kos",
+                "current_price": "2.4900",
+                "normal_price": "2.4900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100010"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900011",
+            "url": "/izdelek/900011/barilla-spaghetti-n-5-500-g",
+            "data": {
+                "name": "Barilla Spaghetti n.5, 500 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "2.3800",
+                "invoice_unit": "Kos",
+                "current_price": "1.1900",
+                "normal_price": "1.1900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100011"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900012",
+            "url": "/izdelek/900012/riz-dolgozrnati-1-kg",
+            "data": {
+                "name": "Riž dolgozrnati, 1 kg",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "2.2900",
+                "invoice_unit": "Kos",
+                "current_price": "2.2900",
+                "normal_price": "2.2900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100012"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900013",
+            "url": "/izdelek/900013/radenska-classic-mineralna-voda-1-5-l",
+            "data": {
+                "name": "Radenska Classic mineralna voda, 1,5 l",
+                "price_per_unit_base": "1l",
+                "price_per_unit": "0.5900",
+                "invoice_unit": "Kos",
+                "current_price": "0.8900",
+                "normal_price": "0.8900",
+                "gtins": [
+                    {
+                        "gtin": "3830099000031"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900014",
+            "url": "/izdelek/900014/milka-mlecna-cokolada-100-g",
+            "data": {
+                "name": "Milka mlečna čokolada, 100 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "16.9000",
+                "invoice_unit": "Kos",
+                "current_price": "1.6900",
+                "normal_price": "1.6900",
+                "gtins": [
+                    {
+                        "gtin": "7622300000048"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900015",
+            "url": "/izdelek/900015/paloma-toaletni-papir-3-slojni-10-rol",
+            "data": {
+                "name": "Paloma toaletni papir 3-slojni, 10 rol",
+                "price_per_unit_base": null,
+                "price_per_unit": null,
+                "invoice_unit": "Kos",
+                "current_price": "4.4900",
+                "normal_price": "4.4900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100015"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900016",
+            "url": "/izdelek/900016/colgate-total-zobna-pasta-75-ml",
+            "data": {
+                "name": "Colgate Total zobna pasta, 75 ml",
+                "price_per_unit_base": "1l",
+                "price_per_unit": "35.8700",
+                "invoice_unit": "Kos",
+                "current_price": "2.6900",
+                "normal_price": "2.6900",
+                "gtins": [
+                    {
+                        "gtin": "8714789000055"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900017",
+            "url": "/izdelek/900017/head-shoulders-sampon-classic-clean-250-ml",
+            "data": {
+                "name": "Head & Shoulders šampon Classic Clean, 250 ml",
+                "price_per_unit_base": "1l",
+                "price_per_unit": "17.1600",
+                "invoice_unit": "Kos",
+                "current_price": "4.2900",
+                "normal_price": "4.2900",
+                "gtins": [
+                    {
+                        "gtin": "8001090000062"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900018",
+            "url": "/izdelek/900018/aluminijasta-folija-10-m",
+            "data": {
+                "name": "Aluminijasta folija, 10 m",
+                "price_per_unit_base": "1m",
+                "price_per_unit": "0.2000",
+                "invoice_unit": "Kos",
+                "current_price": "1.9900",
+                "normal_price": "1.9900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100018"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900091",
+            "url": "/izdelek/900091/kisla-smetana-20-m-m-200-g",
+            "data": {
+                "name": "Kisla smetana 20 % m.m., 200 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "4.4500",
+                "invoice_unit": "Kos",
+                "current_price": "0.8900",
+                "normal_price": "0.8900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100091"
+                    }
+                ]
+            }
+        },
+        {
+            "itemId": "900092",
+            "url": "/izdelek/900092/piscancji-file-pakirano-500-g",
+            "data": {
+                "name": "Piščančji file, pakirano, 500 g",
+                "price_per_unit_base": "1kg",
+                "price_per_unit": "9.9800",
+                "invoice_unit": "Kos",
+                "current_price": "4.9900",
+                "normal_price": "4.9900",
+                "gtins": [
+                    {
+                        "gtin": "3830099100092"
+                    }
+                ]
+            }
+        }
+    ]
+}

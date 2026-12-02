@@ -1,0 +1,28 @@
+{
+    "data": {
+        "getItemsForSelectedSubCategory": {
+            "items": [
+                {"id": "900001", "name": "Alpsko mleko 3,5 % m.m., 1 l", "EAN": "3830099000017", "price": 1.25, "discountedPrice": null, "priceEm": 1.25, "em": "l", "percDiscount": null},
+                {"id": "900002", "name": "Jogurt navadni 3,2 % m.m., 180 g", "EAN": "3830099200002", "price": 0.49, "discountedPrice": null, "priceEm": 2.72, "em": "kg", "percDiscount": null},
+                {"id": "900003", "name": "Barcaffe Classic mleta kava, 400 g", "EAN": "3830099000024", "price": 5.79, "discountedPrice": null, "priceEm": 14.48, "em": "kg", "percDiscount": null},
+                {"id": "900004", "name": "Čajno maslo, 250 g", "EAN": "3830099200004", "price": 2.89, "discountedPrice": null, "priceEm": 11.56, "em": "kg", "percDiscount": null},
+                {"id": "900005", "name": "Jajca razreda M, hlevska reja, 10 kos", "EAN": "3830099200005", "price": 2.89, "discountedPrice": null, "priceEm": 2.89, "em": "kos", "percDiscount": null},
+                {"id": "900006", "name": "Toast kruh pšenični, 500 g", "EAN": "3830099200006", "price": 1.39, "discountedPrice": null, "priceEm": 2.78, "em": "kg", "percDiscount": null},
+                {"id": "900007", "name": "Banane, 1 kg", "EAN": "3830099200007", "price": 1.49, "discountedPrice": null, "priceEm": 1.49, "em": "kg", "percDiscount": null},
+                {"id": "900008", "name": "Sladkor kristal, 1 kg", "EAN": "3830099200008", "price": 1.15, "discountedPrice": null, "priceEm": 1.15, "em": "kg", "percDiscount": null},
+                {"id": "900009", "name": "Pšenična moka tip 500, 1 kg", "EAN": "3830099200009", "price": 0.95, "discountedPrice": null, "priceEm": 0.95, "em": "kg", "percDiscount": null},
+                {"id": "900010", "name": "Sončnično olje, 1 l", "EAN": "3830099200010", "price": 2.19, "discountedPrice": null, "priceEm": 2.19, "em": "l", "percDiscount": null},
+                {"id": "900011", "name": "Barilla Spaghetti n.5, 500 g", "EAN": "3830099200011", "price": 1.19, "discountedPrice": null, "priceEm": 2.38, "em": "kg", "percDiscount": null},
+                {"id": "900012", "name": "Riž dolgozrnati, 1 kg", "EAN": "3830099200012", "price": 2.19, "discountedPrice": null, "priceEm": 2.19, "em": "kg", "percDiscount": null},
+                {"id": "900013", "name": "Radenska Classic mineralna voda, 1,5 l", "EAN": "3830099000031", "price": 0.85, "discountedPrice": null, "priceEm": 0.57, "em": "l", "percDiscount": null},
+                {"id": "900014", "name": "Milka mlečna čokolada, 100 g", "EAN": "7622300000048", "price": 1.59, "discountedPrice": null, "priceEm": 15.90, "em": "kg", "percDiscount": null},
+                {"id": "900015", "name": "Paloma toaletni papir 3-slojni, 10 rol", "EAN": "3830099200015", "price": 4.29, "discountedPrice": null, "priceEm": 4.29, "em": "kos", "percDiscount": null},
+                {"id": "900016", "name": "Colgate Total zobna pasta, 75 ml", "EAN": "8714789000055", "price": 2.59, "discountedPrice": null, "priceEm": 34.53, "em": "l", "percDiscount": null},
+                {"id": "900017", "name": "Head & Shoulders šampon Classic Clean, 250 ml", "EAN": "8001090000062", "price": 4.19, "discountedPrice": null, "priceEm": 16.76, "em": "l", "percDiscount": null},
+                {"id": "900018", "name": "Aluminijasta folija, 10 m", "EAN": "3830099200018", "price": 1.89, "discountedPrice": null, "priceEm": 0.19, "em": "m", "percDiscount": null},
+                {"id": "900091", "name": "Ajvar blagi, 350 g", "EAN": "3830099200091", "price": 2.49, "discountedPrice": null, "priceEm": 7.11, "em": "kg", "percDiscount": null},
+                {"id": "900092", "name": "Kranjska klobasa, 300 g", "EAN": "3830099200092", "price": 4.99, "discountedPrice": null, "priceEm": 16.63, "em": "kg", "percDiscount": null}
+            ]
+        }
+    }
+}

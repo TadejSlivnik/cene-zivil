@@ -1,0 +1,145 @@
+{
+    "meta": {"pagination": {"offset": 0, "limit": 60, "totalCount": 20}},
+    "data": [
+        {
+            "brandName": "MILSANI",
+            "name": "Polnomastno mleko 3,5 %, 1 l",
+            "sku": "000000000000900001",
+            "urlSlugText": "milsani-polnomastno-mleko-3-5-1-l",
+            "price": {"amount": 99, "comparison": 99, "comparisonDisplay": "0,99 €/1 l", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "MILSANI",
+            "name": "Navadni jogurt 3,2 %, 180 g",
+            "sku": "000000000000900002",
+            "urlSlugText": "milsani-navadni-jogurt-3-2-180-g",
+            "price": {"amount": 39, "comparison": 217, "comparisonDisplay": "2,17 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "MORENO",
+            "name": "Mleta kava, 500 g",
+            "sku": "000000000000900003",
+            "urlSlugText": "moreno-mleta-kava-500-g",
+            "price": {"amount": 429, "comparison": 858, "comparisonDisplay": "8,58 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "MILSANI",
+            "name": "Čajno maslo, 250 g",
+            "sku": "000000000000900004",
+            "urlSlugText": "milsani-cajno-maslo-250-g",
+            "price": {"amount": 229, "comparison": 916, "comparisonDisplay": "9,16 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Jajca M, hlevska reja, 10 kos",
+            "sku": "000000000000900005",
+            "urlSlugText": "jajca-m-hlevska-reja-10-kos",
+            "price": {"amount": 249, "comparison": null, "comparisonDisplay": null, "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "HAPPY HARVEST",
+            "name": "Toast, 500 g",
+            "sku": "000000000000900006",
+            "urlSlugText": "happy-harvest-toast-500-g",
+            "price": {"amount": 89, "comparison": 178, "comparisonDisplay": "1,78 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Banane, 1 kg",
+            "sku": "000000000000900007",
+            "urlSlugText": "banane-1-kg",
+            "price": {"amount": 129, "comparison": 129, "comparisonDisplay": "1,29 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Sladkor kristal, 1 kg",
+            "sku": "000000000000900008",
+            "urlSlugText": "sladkor-kristal-1-kg",
+            "price": {"amount": 89, "comparison": 89, "comparisonDisplay": "0,89 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Pšenična moka tip 500, 1 kg",
+            "sku": "000000000000900009",
+            "urlSlugText": "psenicna-moka-tip-500-1-kg",
+            "price": {"amount": 79, "comparison": 79, "comparisonDisplay": "0,79 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Sončnično olje, 1 l",
+            "sku": "000000000000900010",
+            "urlSlugText": "soncnicno-olje-1-l",
+            "price": {"amount": 189, "comparison": 189, "comparisonDisplay": "1,89 €/1 l", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "CUCINA",
+            "name": "Špageti, 500 g",
+            "sku": "000000000000900011",
+            "urlSlugText": "cucina-spageti-500-g",
+            "price": {"amount": 79, "comparison": 158, "comparisonDisplay": "1,58 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Riž dolgozrnati, 1 kg",
+            "sku": "000000000000900012",
+            "urlSlugText": "riz-dolgozrnati-1-kg",
+            "price": {"amount": 169, "comparison": 169, "comparisonDisplay": "1,69 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Naravna mineralna voda, 1,5 l",
+            "sku": "000000000000900013",
+            "urlSlugText": "naravna-mineralna-voda-1-5-l",
+            "price": {"amount": 29, "comparison": 19, "comparisonDisplay": "0,19 €/1 l", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "CHOCEUR",
+            "name": "Mlečna čokolada, 100 g",
+            "sku": "000000000000900014",
+            "urlSlugText": "choceur-mlecna-cokolada-100-g",
+            "price": {"amount": 89, "comparison": 890, "comparisonDisplay": "8,90 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "KOKETT",
+            "name": "Toaletni papir 3-slojni, 10 rol",
+            "sku": "000000000000900015",
+            "urlSlugText": "kokett-toaletni-papir-3-slojni-10-rol",
+            "price": {"amount": 349, "comparison": null, "comparisonDisplay": null, "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Aluminijasta folija, 10 m",
+            "sku": "000000000000900018",
+            "urlSlugText": "aluminijasta-folija-10-m",
+            "price": {"amount": 149, "comparison": 15, "comparisonDisplay": "0,15 €/1 m", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "MILSANI",
+            "name": "Gouda, narezana, 150 g",
+            "sku": "000000000000900091",
+            "urlSlugText": "milsani-gouda-narezana-150-g",
+            "price": {"amount": 149, "comparison": 993, "comparisonDisplay": "9,93 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": null,
+            "name": "Pomaranče, 2 kg",
+            "sku": "000000000000900092",
+            "urlSlugText": "pomarance-2-kg",
+            "price": {"amount": 249, "comparison": 125, "comparisonDisplay": "1,25 €/1 kg", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "RIO D'ORO",
+            "name": "Jabolčni sok 100 %, 1 l",
+            "sku": "000000000000900093",
+            "urlSlugText": "rio-d-oro-jabolcni-sok-100-1-l",
+            "price": {"amount": 99, "comparison": 99, "comparisonDisplay": "0,99 €/1 l", "currencyCode": "EUR"}
+        },
+        {
+            "brandName": "TANDIL",
+            "name": "Pralni prašek, 20 pranj",
+            "sku": "000000000000900094",
+            "urlSlugText": "tandil-pralni-prasek-20-pranj",
+            "price": {"amount": 499, "comparison": null, "comparisonDisplay": null, "currencyCode": "EUR"}
+        }
+    ]
+}

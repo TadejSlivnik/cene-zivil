@@ -45,3 +45,21 @@ services:
     App\Logger\DiscordWebhookHandler:
         arguments:
             $webhookUrl: '%env(DISCORD_WEBHOOK_URL)%'
+
+# app:seed (tests/Seed) exists only in dev and test. Production installs with --no-dev, where App\Tests\ is not
+# autoloadable, so the command must not be registered there.
+when@dev:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        App\Tests\Seed\:
+            resource: '../tests/Seed/'
+
+when@test:
+    services:
+        _defaults:
+            autowire: true
+            autoconfigure: true
+        App\Tests\Seed\:
+            resource: '../tests/Seed/'
