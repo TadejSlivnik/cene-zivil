@@ -1,0 +1,545 @@
+{
+    "products": [
+        {
+            "tileData": {
+                "dan": 900001,
+                "gtin": 4066099300001,
+                "self": "/p/d/900001/dmbio-bio-polnomastno-mleko-3-5-1-l",
+                "title": {
+                    "preheadline": "dmBio",
+                    "tileHeadline": "Bio polnomastno mleko 3,5 %, 1 l"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "1,39 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "1 l (1,39 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "dmBio",
+                    "price": 1.39,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900003,
+                "gtin": 4066099300003,
+                "self": "/p/d/900003/dmbio-mleta-kava-arabica-250-g",
+                "title": {
+                    "preheadline": "dmBio",
+                    "tileHeadline": "Mleta kava Arabica, 250 g"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "4,45 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "250 g (17,80 € za 1 kg)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "dmBio",
+                    "price": 4.45,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900015,
+                "gtin": 4066099300015,
+                "self": "/p/d/900015/profissimo-toaletni-papir-3-slojni-10-rol",
+                "title": {
+                    "preheadline": "Profissimo",
+                    "tileHeadline": "Toaletni papir 3-slojni, 10 rol"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "4,25 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "10 rol (4,25 € za 1 kos)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Profissimo",
+                    "price": 4.25,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900016,
+                "gtin": 8714789000055,
+                "self": "/p/d/900016/colgate-zobna-pasta-total-75-ml",
+                "title": {
+                    "preheadline": "Colgate",
+                    "tileHeadline": "Zobna pasta Total, 75 ml"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "2,25 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "75 ml (30,00 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Colgate",
+                    "price": 2.25,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900017,
+                "gtin": 8001090000062,
+                "self": "/p/d/900017/head-shoulders-sampon-classic-clean-250-ml",
+                "title": {
+                    "preheadline": "Head & Shoulders",
+                    "tileHeadline": "Šampon Classic Clean, 250 ml"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "3,95 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "250 ml (15,80 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Head & Shoulders",
+                    "price": 3.95,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900018,
+                "gtin": 4066099300018,
+                "self": "/p/d/900018/profissimo-aluminijasta-folija-10-m",
+                "title": {
+                    "preheadline": "Profissimo",
+                    "tileHeadline": "Aluminijasta folija, 10 m"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "1,95 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "10 m (0,20 € za 1 m)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Profissimo",
+                    "price": 1.95,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900051,
+                "gtin": 4066099300051,
+                "self": "/p/d/900051/balea-gel-za-prhanje-sensitive-300-ml",
+                "title": {
+                    "preheadline": "Balea",
+                    "tileHeadline": "Gel za prhanje Sensitive, 300 ml"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "0,95 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "300 ml (3,17 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Balea",
+                    "price": 0.95,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900052,
+                "gtin": 4066099300052,
+                "self": "/p/d/900052/balea-dnevna-krema-za-obraz-50-ml",
+                "title": {
+                    "preheadline": "Balea",
+                    "tileHeadline": "Dnevna krema za obraz, 50 ml"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "2,95 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "50 ml (59,00 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Balea",
+                    "price": 2.95,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900053,
+                "gtin": 4066099300053,
+                "self": "/p/d/900053/dmbio-ovseni-kosmici-500-g",
+                "title": {
+                    "preheadline": "dmBio",
+                    "tileHeadline": "Ovseni kosmiči, 500 g"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "1,35 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "500 g (2,70 € za 1 kg)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "dmBio",
+                    "price": 1.35,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900054,
+                "gtin": 4066099300054,
+                "self": "/p/d/900054/dmbio-kokosovo-mleko-400-ml",
+                "title": {
+                    "preheadline": "dmBio",
+                    "tileHeadline": "Kokosovo mleko, 400 ml"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "1,65 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "400 ml (4,13 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "dmBio",
+                    "price": 1.65,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900055,
+                "gtin": 4066099300055,
+                "self": "/p/d/900055/dmbio-rizevi-vaflji-100-g",
+                "title": {
+                    "preheadline": "dmBio",
+                    "tileHeadline": "Riževi vaflji, 100 g"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "0,85 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "100 g (8,50 € za 1 kg)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "dmBio",
+                    "price": 0.85,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900056,
+                "gtin": 4066099300056,
+                "self": "/p/d/900056/dmbio-arasidovo-maslo-350-g",
+                "title": {
+                    "preheadline": "dmBio",
+                    "tileHeadline": "Arašidovo maslo, 350 g"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "2,79 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "350 g (7,97 € za 1 kg)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "dmBio",
+                    "price": 2.79,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900057,
+                "gtin": 4066099300057,
+                "self": "/p/d/900057/denkmit-pralni-prasek-color-20-pranj",
+                "title": {
+                    "preheadline": "Denkmit",
+                    "tileHeadline": "Pralni prašek Color, 20 pranj"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "4,45 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "20 pranj (4,45 € za 1 kos)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Denkmit",
+                    "price": 4.45,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900058,
+                "gtin": 4066099300058,
+                "self": "/p/d/900058/denkmit-vrecke-za-smeti-35-l-30-kos",
+                "title": {
+                    "preheadline": "Denkmit",
+                    "tileHeadline": "Vrečke za smeti 35 l, 30 kos"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "1,45 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "30 kos (1,45 € za 1 kos)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Denkmit",
+                    "price": 1.45,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900059,
+                "gtin": 4066099300059,
+                "self": "/p/d/900059/ebelin-vatirane-palcke-200-kos",
+                "title": {
+                    "preheadline": "ebelin",
+                    "tileHeadline": "Vatirane palčke, 200 kos"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "0,95 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "200 kos (0,95 € za 1 kos)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "ebelin",
+                    "price": 0.95,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900060,
+                "gtin": 4066099300060,
+                "self": "/p/d/900060/dontodent-zobna-nitka-50-m",
+                "title": {
+                    "preheadline": "Dontodent",
+                    "tileHeadline": "Zobna nitka, 50 m"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "1,25 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "50 m (0,03 € za 1 m)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Dontodent",
+                    "price": 1.25,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900061,
+                "gtin": 4066099300061,
+                "self": "/p/d/900061/alverde-sampon-za-lase-repair-200-ml",
+                "title": {
+                    "preheadline": "alverde",
+                    "tileHeadline": "Šampon za lase Repair, 200 ml"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "2,45 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "200 ml (12,25 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "alverde",
+                    "price": 2.45,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900062,
+                "gtin": 4066099300062,
+                "self": "/p/d/900062/babylove-vlazilni-robcki-80-kos",
+                "title": {
+                    "preheadline": "Babylove",
+                    "tileHeadline": "Vlažilni robčki, 80 kos"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "1,15 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "80 kos (1,15 € za 1 kos)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Babylove",
+                    "price": 1.15,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900063,
+                "gtin": 4066099300063,
+                "self": "/p/d/900063/profissimo-papirnate-brisace-4-role",
+                "title": {
+                    "preheadline": "Profissimo",
+                    "tileHeadline": "Papirnate brisače, 4 role"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "2,65 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "4 role (2,65 € za 1 kos)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "Profissimo",
+                    "price": 2.65,
+                    "currency": "EUR"
+                }
+            }
+        },
+        {
+            "tileData": {
+                "dan": 900064,
+                "gtin": 4066099300064,
+                "self": "/p/d/900064/seinz-deodorant-v-spreju-150-ml",
+                "title": {
+                    "preheadline": "SEINZ.",
+                    "tileHeadline": "Deodorant v spreju, 150 ml"
+                },
+                "price": {
+                    "price": {
+                        "current": {
+                            "value": "2,25 €"
+                        }
+                    },
+                    "prefix": "Cena na kos",
+                    "tileInfos": [
+                        "150 ml (15,00 € za 1 l)"
+                    ]
+                },
+                "trackingData": {
+                    "brand": "SEINZ.",
+                    "price": 2.25,
+                    "currency": "EUR"
+                }
+            }
+        }
+    ],
+    "count": 20
+}
