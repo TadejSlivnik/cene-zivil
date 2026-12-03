@@ -3,6 +3,7 @@
 @import "tailwindcss" source(none);
 @source "../../templates";
 @source "../app.js";
+@source "../js";
 /* Flowbite's JavaScript adds classes at runtime (e.g. the modal backdrop) */
 @source "../../node_modules/flowbite/lib/esm";
 
@@ -56,6 +57,13 @@
     .product-row .row-meta { display: contents; }
     .product-row .row-store { grid-area: meta; }
     .product-row .row-history { grid-area: hist; justify-self: center; align-self: center; margin: 0; }
+  }
+
+  #results.is-loading {
+    opacity: 0.6;
+  }
+  [data-sticky-tools].is-stuck {
+    box-shadow: 0 6px 12px -11px #11182780;
   }
 
   .chip-strip {

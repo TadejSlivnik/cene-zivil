@@ -26,7 +26,9 @@ import { Html5QrcodeScanner } from "html5-qrcode";
 import { Html5Qrcode } from "html5-qrcode";
 
 import Tablesort from 'tablesort';
+import { initWorkspace } from './js/workspace.js';
 document.addEventListener('DOMContentLoaded', () => {
+    initWorkspace();
     const table = document.getElementById('product-list');
     if (table) {
         // Initialize Tablesort
