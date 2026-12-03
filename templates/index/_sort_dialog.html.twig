@@ -1,0 +1,17 @@
+<dialog id="sort-dialog" aria-labelledby="sort-title" class="sort-dialog">
+	<div class="flex items-center justify-between px-4 py-3 border-b border-gray-200">
+		<h2 id="sort-title" class="text-base font-semibold text-gray-900">Razvrsti izdelke</h2>
+		<button type="button" data-sort-close aria-label="Zapri razvrščanje" class="inline-flex items-center justify-center w-11 h-11 -mr-2 text-xl text-gray-500 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600"><span aria-hidden="true">×</span></button>
+	</div>
+	<div role="menu" aria-label="Način razvrščanja" class="p-2">
+		{% for option in enum_cases('App\\Entity\\ProductSort') %}
+			<button type="button" role="menuitemradio" data-sort-key="{{ option.value }}" aria-checked="{{ option == sort ? 'true' : 'false' }}" class="group flex items-center justify-between gap-3 w-full min-h-11 px-3 py-2 text-left rounded-lg hover:bg-gray-50 aria-checked:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-600">
+				<span class="flex flex-col">
+					<strong class="text-sm font-semibold text-gray-900">{{ option.title }}</strong>
+					<small class="text-xs text-gray-500">{{ option.hint }}</small>
+				</span>
+				<span aria-hidden="true" class="invisible group-aria-checked:visible text-red-600 font-bold">✓</span>
+			</button>
+		{% endfor %}
+	</div>
+</dialog>

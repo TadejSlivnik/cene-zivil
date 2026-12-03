@@ -27,8 +27,10 @@ import { Html5Qrcode } from "html5-qrcode";
 
 import Tablesort from 'tablesort';
 import { initWorkspace } from './js/workspace.js';
+import { initSortMenu } from './js/sort-menu.js';
 document.addEventListener('DOMContentLoaded', () => {
     initWorkspace();
+    initSortMenu();
     const table = document.getElementById('product-list');
     if (table) {
         // Initialize Tablesort
