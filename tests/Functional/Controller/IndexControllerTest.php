@@ -238,10 +238,23 @@ final class IndexControllerTest extends WebTestCase
         self::assertResponseHeaderSame('content-type', 'application/json');
         $data = json_decode($this->client->getResponse()->getContent(), true);
         self::assertSame('Mleko polnomastno 1 l', $data['title']);
-        self::assertSame('Mercator', $data['trgovina']);
-        self::assertCount(2, $data['datasets'][0]['data']);
-        self::assertSame([1.29, 0.99], array_column($data['datasets'][0]['data'], 'y'));
-        self::assertCount(2, $data['datasets'][0]['formattedData']);
+        self::assertSame('Mercator', $data['store']);
+        self::assertSame(0.99, $data['price']);
+        self::assertArrayHasKey('unitPrice', $data);
+        self::assertArrayHasKey('unit', $data);
+        self::assertCount(2, $data['records']);
+        self::assertSame([1.29, 0.99], array_column($data['records'], 'price'));
+        foreach ($data['records'] as $record) {
+            self::assertArrayHasKey('date', $record);
+            self::assertArrayHasKey('unitPrice', $record);
+        }
+    }
+
+    public function testChartRequiresNumericId(): void
+    {
+        $this->client->request('GET', '/chart/abc');
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testChartForUnknownProduct(): void
