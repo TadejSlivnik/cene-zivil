@@ -1,5 +1,6 @@
 // Sort menu: an anchored menu on wide screens, a bottom sheet on narrow ones.
 import { getState, setSort } from './workspace.js';
+import { closeOnBackdropClick } from './dialog.js';
 
 const WIDE = '(min-width: 651px)';
 const GAP = 8;
@@ -70,20 +71,7 @@ export function initSortMenu() {
         }
     });
 
-    let pressedOutside = false;
-    const outside = (event) => {
-        const rect = dialog.getBoundingClientRect();
-        return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
-    };
-    dialog.addEventListener('pointerdown', (event) => {
-        pressedOutside = outside(event);
-    });
-    dialog.addEventListener('pointerup', (event) => {
-        if (pressedOutside && outside(event)) {
-            dialog.close();
-        }
-        pressedOutside = false;
-    });
+    closeOnBackdropClick(dialog);
 
     dialog.addEventListener('keydown', (event) => {
         const list = options();
