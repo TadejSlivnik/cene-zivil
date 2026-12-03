@@ -141,6 +141,7 @@ final class IndexControllerTest extends WebTestCase
     {
         yield 'sources as a string' => [['q' => 'mleko', 'sources' => 'spar']];
         yield 'q as an array' => [['q' => ['mleko']]];
+        yield 'sort as an array' => [['q' => 'mleko', 'sort' => ['price-asc']]];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
@@ -149,6 +150,16 @@ final class IndexControllerTest extends WebTestCase
         $this->client->request('GET', '/', $query);
 
         self::assertResponseStatusCodeSame(400);
+    }
+
+    public function testUnknownSortFallsBackToDefault(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'mleko', 'sort' => 'bogus']);
+
+        self::assertResponseIsSuccessful();
+        $ids = $this->listedProductIds();
+        self::assertContains($this->milkDiscounted->getId(), $ids);
+        self::assertContains($this->milkSpar->getId(), $ids);
     }
 
     public function testChartReturnsPriceHistory(): void

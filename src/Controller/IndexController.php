@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
+use App\Entity\ProductSort;
 use App\Entity\SearchTermCount;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -39,6 +40,8 @@ class IndexController extends AbstractController
             $discountedOnly = true;
         }
 
+        $sort = ProductSort::tryFrom((string) $request->query->get('sort', '')) ?? ProductSort::defaultFor($discountedOnly);
+
         if ($terms) {
             if ($session = $requestStack->getSession()) {
                 $previousTerms = $session->get('search_terms', []);
@@ -57,7 +60,7 @@ class IndexController extends AbstractController
             }
         }
 
-        $products = $em->getRepository(Product::class)->findByTerms($terms, $discountedOnly, $sources);
+        $products = $em->getRepository(Product::class)->findByTerms($terms, $discountedOnly, $sources, $sort);
         sort($terms);
 
         $showSources = Product::SOURCES;
@@ -72,6 +75,7 @@ class IndexController extends AbstractController
             'terms' => $terms,
             'query' => $query,
             'discountedOnly' => $discountedOnly,
+            'sort' => $sort,
             'sources' => $showSources,
             'selectedSources' => $sources,
         ]);

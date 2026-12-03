@@ -2,31 +2,30 @@
 
 namespace App\Repository;
 
+use App\Entity\ProductSort;
 use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\QueryBuilder;
 
 class ProductRepository extends EntityRepository
 {
-    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = []): array
+    public const RESULT_LIMIT = 500;
+
+    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = [], ?ProductSort $sort = null): array
     {
+        $sort ??= ProductSort::defaultFor($discountedOnly);
+
         $qb = $this->createQueryBuilder('p')
             ->andWhere('p.deletedAt IS NULL')
-            ->setMaxResults(500);
+            ->setMaxResults(self::RESULT_LIMIT);
 
         $and = $qb->expr()->andX();
 
         if ($discountedOnly) {
             $and->add($qb->expr()->gt('p.discount', 0));
             $and->add($qb->expr()->isNotNull('p.discount'));
-
-            $qb->addOrderBy('p.discount', 'DESC')
-                ->addOrderBy('p.regularPrice', 'DESC')
-                ->addOrderBy('p.price', 'ASC')
-                ->addOrderBy('p.unitPrice', 'ASC');
-        } else {
-            $qb->addOrderBy('p.regularPrice', 'ASC')
-                ->addOrderBy('p.price', 'ASC')
-                ->addOrderBy('p.unitPrice', 'ASC');
         }
+
+        $this->applySort($qb, $sort);
 
         if (!empty($sources)) {
             $and->add($qb->expr()->in('p.source', ':sources'));
@@ -46,6 +45,26 @@ class ProductRepository extends EntityRepository
         }
 
         return $qb->getQuery()->getResult();
+    }
+
+    private function applySort(QueryBuilder $qb, ProductSort $sort): void
+    {
+        if ($sort->isUnitGrouped()) {
+            $qb->addSelect("CASE WHEN p.unit = 'l' THEN 0 WHEN p.unit = 'kg' THEN 1 WHEN p.unit = 'kos' THEN 2 ELSE 3 END AS HIDDEN unitGroup")
+                ->addOrderBy('unitGroup', 'ASC')
+                ->addOrderBy('p.unit', 'ASC')
+                ->addOrderBy('p.unitPrice', ProductSort::UnitAsc === $sort ? 'ASC' : 'DESC')
+                ->addOrderBy('p.price', 'ASC');
+        } else {
+            match ($sort) {
+                ProductSort::PriceAsc => $qb->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
+                ProductSort::PriceDesc => $qb->addOrderBy('p.price', 'DESC')->addOrderBy('p.unitPrice', 'ASC'),
+                default => $qb->addOrderBy('p.discount', 'DESC')->addOrderBy('p.regularPrice', 'DESC')
+                    ->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
+            };
+        }
+
+        $qb->addOrderBy('p.id', 'ASC');
     }
 
     /**
