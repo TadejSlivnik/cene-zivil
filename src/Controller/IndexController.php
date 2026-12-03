@@ -32,6 +32,14 @@ class IndexController extends AbstractController
         ] + $this->search($request, $em, $requestStack));
     }
 
+    /**
+     * The results fragment: takes the same query as `/` (shared search()) and renders index/results.html.twig,
+     * which is `#results` plus a hidden `#result-counts` block with one `[data-count]` per key (`all`, each store,
+     * `discounted`) and the raw number in `data-value`. Sent with `X-Robots-Tag: noindex`.
+     *
+     * workspace.js and scanner.js parse it. workspace.js copies each count's text into the page verbatim,
+     * so that text must be formatted exactly as index.html.twig formats it.
+     */
     #[Route('/rezultati', name: 'results', methods: ['GET'])]
     public function results(Request $request, EntityManagerInterface $em, RequestStack $requestStack): Response
     {
@@ -142,6 +150,12 @@ class IndexController extends AbstractController
         ]);
     }
 
+    /**
+     * Price history as JSON: `{title, store, price, unitPrice, unit, records: [{date (ISO 8601), price, unitPrice}]}`,
+     * with every record, oldest first. Responds 404 `{error}` when the product does not exist or has no history.
+     *
+     * price-history.js computes the 30-day, 90-day, 1-year and all-time ranges in the browser.
+     */
     #[Route('/chart/{productId}', name: 'chart', requirements: ['productId' => '\d+'], methods: ['GET'])]
     public function chart($productId, EntityManagerInterface $em)
     {
