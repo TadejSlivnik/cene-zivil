@@ -312,10 +312,12 @@ final class IndexControllerTest extends WebTestCase
     {
         $this->client->request('GET', '/', ['q' => 'nicnetakega']);
         self::assertSelectorExists('[data-empty-state]');
-        self::assertSelectorNotExists('[data-reset-filters]');
+        self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
+        self::assertSelectorExists('aside [data-reset-filters][hidden]');
 
         $this->client->request('GET', '/?q=kruh&sources[]=spar');
         self::assertSelectorExists('[data-empty-state] [data-reset-filters]');
+        self::assertSelectorExists('aside [data-reset-filters]:not([hidden])');
     }
 
     public function testRetailerLinkOnlyForHttpUrls(): void

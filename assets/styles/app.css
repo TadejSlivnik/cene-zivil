@@ -58,6 +58,20 @@
     .product-row .row-history { grid-area: hist; justify-self: center; align-self: center; margin: 0; }
   }
 
+  .chip-strip {
+    scrollbar-width: none;
+  }
+  .chip-strip::-webkit-scrollbar { display: none; }
+  #store-chips.has-before .chip-strip {
+    mask-image: linear-gradient(to right, transparent, #000 28px);
+  }
+  #store-chips.has-after .chip-strip {
+    mask-image: linear-gradient(to left, transparent, #000 28px);
+  }
+  #store-chips.has-before.has-after .chip-strip {
+    mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent);
+  }
+
   [data-tooltip]:hover::after,
   [data-tooltip]:focus-visible::after {
     content: attr(data-tooltip);
