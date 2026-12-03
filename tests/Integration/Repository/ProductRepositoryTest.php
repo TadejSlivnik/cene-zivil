@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Tests\Integration\Repository;
+
+use App\Entity\Product;
+use App\Entity\ProductSort;
+use App\Repository\ProductRepository;
+use App\Tests\Support\ProductFactory;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
+
+final class ProductRepositoryTest extends KernelTestCase
+{
+    use ProductFactory;
+
+    /** @var array<string, Product> */
+    private array $p = [];
+
+    protected function setUp(): void
+    {
+        self::bootKernel();
+
+        $this->p['A'] = $this->createProduct(['title' => 'sorttest A', 'price' => 2.00, 'regularPrice' => 2.00, 'unit' => 'l', 'unitPrice' => 4.00, 'discount' => null]);
+        $this->p['B'] = $this->createProduct(['title' => 'sorttest B', 'price' => 1.00, 'regularPrice' => 2.00, 'unit' => 'kg', 'unitPrice' => 10.00, 'discount' => 50]);
+        $this->p['C'] = $this->createProduct(['title' => 'sorttest C', 'price' => 3.00, 'regularPrice' => 4.00, 'unit' => 'l', 'unitPrice' => 1.50, 'discount' => 25]);
+        $this->p['D'] = $this->createProduct(['title' => 'sorttest D', 'price' => 0.50, 'regularPrice' => 0.50, 'unit' => 'kos', 'unitPrice' => 0.50, 'discount' => null]);
+        $this->p['E'] = $this->createProduct(['title' => 'sorttest E', 'price' => 5.00, 'regularPrice' => 5.00, 'unit' => 'm', 'unitPrice' => 2.00, 'discount' => null]);
+    }
+
+    protected function getEntityManager(): EntityManagerInterface
+    {
+        return self::getContainer()->get(EntityManagerInterface::class);
+    }
+
+    /**
+     * @return iterable<string, array{ProductSort, string}>
+     */
+    public static function sortProvider(): iterable
+    {
+        yield 'price ascending' => [ProductSort::PriceAsc, 'DBACE'];
+        yield 'price descending' => [ProductSort::PriceDesc, 'ECABD'];
+        yield 'discount descending' => [ProductSort::DiscountDesc, 'BCEAD'];
+        yield 'unit price ascending' => [ProductSort::UnitAsc, 'CABDE'];
+        yield 'unit price descending' => [ProductSort::UnitDesc, 'ACBDE'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('sortProvider')]
+    public function testSortOrder(ProductSort $sort, string $expected): void
+    {
+        self::assertSame($this->ids($expected), $this->ids(null, $this->repository()->findByTerms(['sorttest'], false, [], $sort)));
+    }
+
+    public function testDiscountedOnlyDefaultsToDiscountOrder(): void
+    {
+        self::assertSame($this->ids('BC'), $this->ids(null, $this->repository()->findByTerms(['sorttest'], true)));
+    }
+
+    public function testCountBySource(): void
+    {
+        $this->createProduct(['title' => 'counttest a', 'source' => Product::SOURCE_MERCATOR]);
+        $this->createProduct(['title' => 'counttest b', 'source' => Product::SOURCE_MERCATOR, 'discount' => 20]);
+        $this->createProduct(['title' => 'counttest c', 'source' => Product::SOURCE_SPAR, 'discount' => 10]);
+        $this->createProduct(['title' => 'counttest d', 'source' => Product::SOURCE_HOFER, 'deletedAt' => new \DateTime()]);
+        $this->createProduct(['title' => 'other', 'source' => Product::SOURCE_LIDL]);
+
+        $counts = $this->repository()->countBySource(['counttest']);
+
+        self::assertSame(array_keys(Product::SOURCES), array_keys($counts));
+        self::assertSame(['total' => 2, 'discounted' => 1], $counts[Product::SOURCE_MERCATOR]);
+        self::assertSame(['total' => 1, 'discounted' => 1], $counts[Product::SOURCE_SPAR]);
+        foreach ([Product::SOURCE_HOFER, Product::SOURCE_LIDL, Product::SOURCE_DM, Product::SOURCE_TUS] as $source) {
+            self::assertSame(['total' => 0, 'discounted' => 0], $counts[$source]);
+        }
+    }
+
+    public function testCountPriceHistories(): void
+    {
+        $x = $this->createProduct(['title' => 'histtest x']);
+        $y = $this->createProduct(['title' => 'histtest y']);
+        for ($i = 0; $i < 3; ++$i) {
+            $this->createPriceHistory($x);
+        }
+
+        self::assertSame([$x->getId() => 3], $this->repository()->countPriceHistories([$x->getId(), $y->getId()]));
+        self::assertSame([], $this->repository()->countPriceHistories([]));
+    }
+
+    private function repository(): ProductRepository
+    {
+        return $this->getEntityManager()->getRepository(Product::class);
+    }
+
+    /**
+     * @param list<Product>|null $products
+     *
+     * @return list<int>
+     */
+    private function ids(?string $letters, ?array $products = null): array
+    {
+        if (null !== $products) {
+            return array_map(fn (Product $product) => $product->getId(), $products);
+        }
+
+        return array_map(fn (string $letter) => $this->p[$letter]->getId(), str_split($letters));
+    }
+}

@@ -2,67 +2,120 @@
 
 namespace App\Repository;
 
+use App\Entity\Product;
+use App\Entity\ProductPriceHistory;
+use App\Entity\ProductSort;
 use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\QueryBuilder;
 
 class ProductRepository extends EntityRepository
 {
-    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = [], array $pins = []): array
+    public const RESULT_LIMIT = 500;
+
+    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = [], ?ProductSort $sort = null): array
     {
+        $sort ??= ProductSort::defaultFor($discountedOnly);
+
         $qb = $this->createQueryBuilder('p')
             ->andWhere('p.deletedAt IS NULL')
-            ->setMaxResults(500);
-
-        $or = $qb->expr()->orX();
-        $and = $qb->expr()->andX();
-
-        if ($pins) {
-            $or->add($qb->expr()->in('p.id', ':pins'));
-            $qb->setParameter('pins', $pins);
-
-            // Both values are interpolated into DQL, so both must be integers.
-            $caseExpr = 'CASE';
-            foreach (array_values($pins) as $i => $id) {
-                $id = (int) $id;
-                $caseExpr .= " WHEN p.id = $id THEN $i";
-            }
-            $caseExpr .= ' ELSE 1000 END';
-
-            // Select hidden pin_order and order by it
-            $qb->addSelect("($caseExpr) AS HIDDEN pin_order");
-            $qb->addOrderBy('pin_order', 'ASC');
-        }
+            ->setMaxResults(self::RESULT_LIMIT);
 
         if ($discountedOnly) {
-            $and->add($qb->expr()->gt('p.discount', 0));
-            $and->add($qb->expr()->isNotNull('p.discount'));
-
-            $qb->addOrderBy('p.discount', 'DESC')
-                ->addOrderBy('p.regularPrice', 'DESC')
-                ->addOrderBy('p.price', 'ASC')
-                ->addOrderBy('p.unitPrice', 'ASC');
-        } else {
-            $qb->addOrderBy('p.regularPrice', 'ASC')
-                ->addOrderBy('p.price', 'ASC')
-                ->addOrderBy('p.unitPrice', 'ASC');
+            $qb->andWhere('p.discount > 0')->andWhere('p.discount IS NOT NULL');
         }
+
+        $this->applySort($qb, $sort);
 
         if (!empty($sources)) {
-            $and->add($qb->expr()->in('p.source', ':sources'));
-            $qb->setParameter('sources', $sources);
+            $qb->andWhere('p.source IN (:sources)')->setParameter('sources', $sources);
         }
 
+        $this->applyTerms($qb, $terms);
+
+        return $qb->getQuery()->getResult();
+    }
+
+    private function applyTerms(QueryBuilder $qb, array $terms): void
+    {
         foreach ($terms as $k => $term) {
-            $and->add($qb->expr()->orX(
+            $qb->andWhere($qb->expr()->orX(
                 $qb->expr()->like('p.title', ":termA$k"),
                 $qb->expr()->like('p.ean', ":termB$k")
             ));
             $qb->setParameter("termA$k", "%$term%")->setParameter("termB$k", "%,$term,%");
         }
+    }
 
-        $or->add($and);
-        $qb->andWhere($or);
+    /**
+     * Matches per store for the search terms, ignoring the store filter and the discount switch.
+     *
+     * @return array<string, array{total: int, discounted: int}> one entry per Product::SOURCES key, in that order
+     */
+    public function countBySource(array $terms): array
+    {
+        $qb = $this->createQueryBuilder('p')
+            ->select('p.source AS source', 'COUNT(p.id) AS total', 'SUM(CASE WHEN p.discount > 0 THEN 1 ELSE 0 END) AS discounted')
+            ->andWhere('p.deletedAt IS NULL')
+            ->groupBy('p.source');
 
-        return $qb->getQuery()->getResult();
+        $this->applyTerms($qb, $terms);
+
+        $counts = array_fill_keys(array_keys(Product::SOURCES), ['total' => 0, 'discounted' => 0]);
+        foreach ($qb->getQuery()->getArrayResult() as $row) {
+            if (isset($counts[$row['source']])) {
+                $counts[$row['source']] = ['total' => (int) $row['total'], 'discounted' => (int) $row['discounted']];
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @param int[] $productIds
+     *
+     * @return array<int, int> productId => number of ProductPriceHistory rows
+     */
+    public function countPriceHistories(array $productIds): array
+    {
+        if (!$productIds) {
+            return [];
+        }
+
+        $rows = $this->getEntityManager()->createQueryBuilder()
+            ->select('IDENTITY(h.product) AS productId', 'COUNT(h.id) AS records')
+            ->from(ProductPriceHistory::class, 'h')
+            ->where('h.product IN (:ids)')
+            ->setParameter('ids', $productIds)
+            ->groupBy('h.product')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['productId']] = (int) $row['records'];
+        }
+
+        return $counts;
+    }
+
+    private function applySort(QueryBuilder $qb, ProductSort $sort): void
+    {
+        if ($sort->isUnitGrouped()) {
+            $qb->addSelect("CASE WHEN p.unit = 'l' THEN 0 WHEN p.unit = 'kg' THEN 1 WHEN p.unit = 'kos' THEN 2 ELSE 3 END AS HIDDEN unitGroup")
+                ->addOrderBy('unitGroup', 'ASC')
+                ->addOrderBy('p.unit', 'ASC')
+                ->addOrderBy('p.unitPrice', ProductSort::UnitAsc === $sort ? 'ASC' : 'DESC')
+                ->addOrderBy('p.price', 'ASC');
+        } else {
+            match ($sort) {
+                ProductSort::PriceAsc => $qb->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
+                ProductSort::PriceDesc => $qb->addOrderBy('p.price', 'DESC')->addOrderBy('p.unitPrice', 'ASC'),
+                default => $qb->addOrderBy('p.discount', 'DESC')->addOrderBy('p.regularPrice', 'DESC')
+                    ->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
+            };
+        }
+
+        $qb->addOrderBy('p.id', 'ASC');
     }
 
     /**
