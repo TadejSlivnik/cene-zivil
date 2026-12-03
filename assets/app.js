@@ -14,10 +14,6 @@ import './styles/app.css';
 // enable the interactive UI components from Flowbite
 import 'flowbite';
 
-import Chart from 'chart.js/auto';
-import 'chartjs-adapter-date-fns';
-import { sl } from 'date-fns/locale';
-
 // https://scanapp.org/html5-qrcode-docs/docs/intro
 // To use Html5QrcodeScanner (more info below)
 import { Html5QrcodeScanner } from "html5-qrcode";
@@ -28,9 +24,11 @@ import { Html5Qrcode } from "html5-qrcode";
 import Tablesort from 'tablesort';
 import { initWorkspace } from './js/workspace.js';
 import { initSortMenu } from './js/sort-menu.js';
+import { initPriceHistory } from './js/price-history.js';
 document.addEventListener('DOMContentLoaded', () => {
     initWorkspace();
     initSortMenu();
+    initPriceHistory();
     const table = document.getElementById('product-list');
     if (table) {
         // Initialize Tablesort
@@ -71,108 +69,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
-    // Store the chart instance globally
-    let priceChart = null;
-
-    document.querySelectorAll('.open-chart').forEach(button => {
-        button.addEventListener('click', () => {
-            const id = button.getAttribute('data-id');
-            fetch(`/chart/${id}`).then(res => res.json()).then(data => {
-                const ctx = document.getElementById('myChart');
-
-                // Create chart title from product name and store
-                const chartTitle = data.title + ' - ' + data.trgovina;
-
-                // Destroy the previous chart if it exists
-                if (priceChart) {
-                    priceChart.destroy();
-                }
-
-                // Create a new chart
-                priceChart = new Chart(ctx, {
-                    type: 'line',
-                    data: data,
-                    options: {
-                        responsive: true,
-                        maintainAspectRatio: false,
-                        plugins: {
-                            title: {
-                                display: true,
-                                text: chartTitle,
-                                font: {
-                                    size: 16,
-                                    weight: 'bold'
-                                },
-                                padding: {
-                                    bottom: 20
-                                }
-                            },
-                            legend: {
-                                display: false,
-                            },
-                            tooltip: {
-                                mode: 'index',
-                                intersect: false,
-                                callbacks: {
-                                    label: function (context) {
-                                        const datasetIndex = context.datasetIndex;
-                                        const dataIndex = context.dataIndex;
-                                        const dataset = context.chart.data.datasets[datasetIndex];
-                                        const dataPoint = dataset.data[dataIndex];
-
-                                        // Get the date from the data point
-                                        const date = dataPoint.date || 'N/A';
-
-                                        // Use formatted currency values if available
-                                        let priceLabel = '';
-                                        if (dataset.formattedData && dataset.formattedData[dataIndex]) {
-                                            priceLabel = dataset.label + ': ' + dataset.formattedData[dataIndex];
-                                        } else {
-                                            priceLabel = dataset.label + ': ' + context.parsed.y + ' €';
-                                        }
-
-                                        // Include the price date
-                                        return date + ' - ' + priceLabel;
-                                    }
-                                }
-                            }
-                        },
-                        hover: {
-                            mode: 'nearest',
-                            intersect: true
-                        },
-                        scales: {
-                            x: {
-                                type: 'time',
-                                time: {
-                                    unit: 'day',
-                                    displayFormats: {
-                                        day: 'dd.MM.yyyy'
-                                    },
-                                    locale: sl
-                                },
-                                ticks: {
-                                    maxTicksLimit: 6
-                                },
-                                title: {
-                                    display: true,
-                                    text: 'Datum'
-                                }
-                            },
-                            y: {
-                                beginAtZero: false,
-                                title: {
-                                    display: true,
-                                    text: 'Cena (€)'
-                                }
-                            }
-                        }
-                    }
-                });
-            });
-        });
-    });
 
     // QR Code scanner implementation
     let html5QrScanner = null;
