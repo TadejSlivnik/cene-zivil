@@ -11,6 +11,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 class IndexController extends AbstractController
@@ -20,7 +21,32 @@ class IndexController extends AbstractController
     private const MAX_SESSION_TERMS = 200;
 
     #[Route('/', name: 'index', methods: ['GET'], defaults: ['query' => ''])]
-    public function index(Request $request, EntityManagerInterface $em, RequestStack $requestStack)
+    public function index(Request $request, EntityManagerInterface $em, RequestStack $requestStack): Response
+    {
+        return $this->render('index.html.twig', [
+            'title' => 'Cene živil',
+            'metaTitle' => 'Cene živil v slovenskih trgovinah – primerjaj Mercator, Hofer, Lidl, Spar, Tuš, DM',
+            'metaDescription' => 'Primerjaj aktualne cene živil v trgovinah Mercator, Hofer, Lidl, Spar, Tuš in DM. Preglej akcije, popuste, cene na enoto in hitro poišči želene izdelke.',
+            'metaKeywords' => 'cene živil, primerjava cen, trgovine Slovenija, Mercator, Hofer, Lidl, Spar, Tuš, DM, akcije, popusti, prehrambeni izdelki, živila',
+            'canonical' => 'https://www.cene-zivil.si',
+        ] + $this->search($request, $em, $requestStack));
+    }
+
+    #[Route('/rezultati', name: 'results', methods: ['GET'])]
+    public function results(Request $request, EntityManagerInterface $em, RequestStack $requestStack): Response
+    {
+        $response = $this->render('index/results.html.twig', $this->search($request, $em, $requestStack));
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
+    }
+
+    /**
+     * Reads the search request and returns the template variables shared by the page and the results fragment.
+     *
+     * @return array<string, mixed>
+     */
+    private function search(Request $request, EntityManagerInterface $em, RequestStack $requestStack): array
     {
         $query = $request->query->get('q', '');
         $discountedOnly = (bool) $request->query->get('d', '');
@@ -80,20 +106,13 @@ class IndexController extends AbstractController
         $historyCounts = $repo->countPriceHistories(array_map(fn (Product $p) => $p->getId(), $products));
         $filtersActive = [] !== $sources || ($discountedOnly && [] !== $terms);
 
-        $showSources = Product::SOURCES;
-
-        return $this->render('index.html.twig', [
-            'title' => 'Cene živil',
-            'metaTitle' => 'Cene živil v slovenskih trgovinah – primerjaj Mercator, Hofer, Lidl, Spar, Tuš, DM',
-            'metaDescription' => 'Primerjaj aktualne cene živil v trgovinah Mercator, Hofer, Lidl, Spar, Tuš in DM. Preglej akcije, popuste, cene na enoto in hitro poišči želene izdelke.',
-            'metaKeywords' => 'cene živil, primerjava cen, trgovine Slovenija, Mercator, Hofer, Lidl, Spar, Tuš, DM, akcije, popusti, prehrambeni izdelki, živila',
-            'canonical' => 'https://www.cene-zivil.si',
+        return [
             'products' => $products,
             'terms' => $terms,
             'query' => $query,
             'discountedOnly' => $discountedOnly,
             'sort' => $sort,
-            'sources' => $showSources,
+            'sources' => Product::SOURCES,
             'selectedSources' => $sources,
             'storeCounts' => $storeCounts,
             'allCount' => $allCount,
@@ -102,7 +121,7 @@ class IndexController extends AbstractController
             'limited' => $limited,
             'historyCounts' => $historyCounts,
             'filtersActive' => $filtersActive,
-        ]);
+        ];
     }
 
     #[Route('/pravno-obvestilo', name: 'disclaimer', methods: ['GET'])]

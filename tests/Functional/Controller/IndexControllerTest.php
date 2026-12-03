@@ -152,6 +152,71 @@ final class IndexControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(400);
     }
 
+    public function testResultsFragment(): void
+    {
+        $crawler = $this->client->request('GET', '/rezultati', ['q' => 'mleko']);
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
+        self::assertCount(0, $crawler->filter('title'));
+        self::assertCount(1, $crawler->filter('#results'));
+        self::assertEqualsCanonicalizing([$this->milkDiscounted->getId(), $this->milkSpar->getId()], $this->listedProductIds());
+        self::assertSame('2', trim($crawler->filter('#result-counts [data-count="all"]')->text()));
+    }
+
+    public function testFragmentCountsIgnoreStoreFilter(): void
+    {
+        $crawler = $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'sources' => ['spar']]);
+
+        self::assertSame([$this->milkSpar->getId()], $this->listedProductIds());
+        self::assertSame(
+            ['all' => '2', 'mercator' => '1 izdelek', 'spar' => '1 izdelek', 'hofer' => '0 izdelkov', 'discounted' => '0 izdelkov'],
+            $this->fragmentCounts($crawler, ['all', 'mercator', 'spar', 'hofer', 'discounted']),
+        );
+    }
+
+    public function testFragmentCountsWithDiscountSwitch(): void
+    {
+        $crawler = $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'd' => '1']);
+
+        self::assertSame(
+            ['all' => '1', 'mercator' => '1 izdelek', 'spar' => '0 izdelkov', 'discounted' => '1 izdelek'],
+            $this->fragmentCounts($crawler, ['all', 'mercator', 'spar', 'discounted']),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
+    public function testFragmentRejectsMalformedQuery(array $query): void
+    {
+        $this->client->request('GET', '/rezultati', $query);
+
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    public function testFragmentCountsSearchTermOncePerSession(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'mleko']);
+        $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'd' => '1']);
+
+        $count = $this->getEntityManager()->getRepository(SearchTermCount::class)->find('mleko');
+        self::assertSame(1, $count->getCount());
+    }
+
+    /**
+     * @param list<string> $keys
+     *
+     * @return array<string, string>
+     */
+    private function fragmentCounts(\Symfony\Component\DomCrawler\Crawler $crawler, array $keys): array
+    {
+        $counts = [];
+        foreach ($keys as $key) {
+            $counts[$key] = trim($crawler->filter('#result-counts [data-count="'.$key.'"]')->text());
+        }
+
+        return $counts;
+    }
+
     public function testUnknownSortFallsBackToDefault(): void
     {
         $this->client->request('GET', '/', ['q' => 'mleko', 'sort' => 'bogus']);
