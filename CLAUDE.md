@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Cene živil (https://www.cene-zivil.si/) compares grocery prices across Slovenian retailers (DM, Hofer, Lidl, Mercator, Spar, Tuš). Built on Symfony 7.4 LTS and Doctrine ORM 3 / DBAL 4 (PHP >= 8.4; production runs 8.5), with a Webpack Encore 7, Tailwind 4 and Flowbite 4 frontend. User-facing text, routes and meta content are in Slovenian.
+Cene živil (https://www.cene-zivil.si/) compares grocery prices across Slovenian retailers (DM, Hofer, Lidl, Mercator, Spar, Tuš). Built on Symfony 7.4 LTS and Doctrine ORM 3 / DBAL 4 (PHP >= 8.4; production runs 8.5), with a Webpack Encore 7, Tailwind 4 frontend. User-facing text, routes and meta content are in Slovenian.
 
 ## Commands
 
@@ -14,6 +14,7 @@ composer install && npm install
 # Frontend assets (Webpack Encore). public/build/ is not committed: deploy.sh builds it on the server
 # (Node 22.18+) into public/build-next and swaps it in. The page tests need a build too.
 npm run dev | npm run watch | npm run build
+npm test   # JavaScript unit tests (node:test, tests/js)
 
 # Database
 php bin/console doctrine:migrations:diff        # generate a migration after changing entity mapping attributes
@@ -74,6 +75,6 @@ Test layout: `tests/Unit` (helpers, entities, shop parsing against `tests/Fixtur
 - Prices are `decimal(20,6)`. Compare them with `ProductUpdater::normalizePrice()`.
 - Products that have an `eanImage` but no EAN are added to `CommandQueueImage` for `app:queue:image`. `GeminiApi` falls back through a list of models and caches the one currently in use.
 
-**Frontend:** there is one entry point, `assets/app.js`, which sets up Tablesort (with a Slovenian locale sort), product pinning (`/pin/{id}` toggles the `zivila-pin` cookie, and pinned products are listed first in results), a price-history dialog (`assets/js/price-history.js`; `/chart/{productId}` returns JSON, and Chart.js loads only when the dialog first opens) and the html5-qrcode barcode scanner. Tailwind only scans `templates/`, `assets/app.js` and Flowbite's JS (`@source` in `assets/styles/app.css`), which keeps the CSS build deterministic. Add an `@source` if classes come from somewhere else. Stimulus is not installed. `webpack.config.js` is an ES module (`"type": "module"`), and Encore 7 only minifies CSS because `configureCssMinimizerPlugin()` sets lightningcss explicitly. Templates are in `templates/`, and `index.html.twig` is the main page.
+**Frontend:** one entry point, `assets/app.js`, which starts the modules in `assets/js/`. `workspace.js` keeps the store and discount filters and the sort in the URL, fetches `/rezultati` (same query as `/`, returns only `templates/index/_results.html.twig` plus a hidden `#result-counts` block, `noindex`), swaps `#results` in place and copies each `[data-count]` text into the page. `sort-menu.js`, `price-history.js` (Chart.js, loaded on first open; `/chart/{productId}` returns every price record and the dialog computes ranges in the browser) and `scanner.js` (html5-qrcode, loaded on first open; `ean.js` validates EAN-8/13) drive the three `<dialog>`s in `templates/index/`. Sort orders are `App\Entity\ProductSort`. Per-store counts come from `ProductRepository::countBySource()`, a grouped query that ignores the store filter. Tailwind only scans `templates/`, `assets/app.js` and `assets/js/` (`@source` in `assets/styles/app.css`): add an `@source` if classes come from somewhere else. Mobile layout is `max-width: 650px` (the `wide` breakpoint). Stimulus is not installed. `webpack.config.js` is an ES module (`"type": "module"`), and Encore 7 only minifies CSS because `configureCssMinimizerPlugin()` sets lightningcss explicitly. Templates are in `templates/`: `index.html.twig` is the search workspace, and the legal and error pages extend `content.html.twig`.
 
 **Database:** the README says MySQL is used, but `compose.yaml` defines a Postgres service, which is Symfony's default scaffolding. Configure `DATABASE_URL` in `.env.local`. `GEMINI_API_KEY` is required for the image queue.

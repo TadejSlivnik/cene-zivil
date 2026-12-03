@@ -4,10 +4,6 @@
 @source "../../templates";
 @source "../app.js";
 @source "../js";
-/* Flowbite's JavaScript adds classes at runtime (e.g. the modal backdrop) */
-@source "../../node_modules/flowbite/lib/esm";
-
-@import "flowbite/src/themes/default";
 
 @theme {
   --breakpoint-wide: 651px;
