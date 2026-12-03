@@ -14,21 +14,16 @@ import './styles/app.css';
 // enable the interactive UI components from Flowbite
 import 'flowbite';
 
-// https://scanapp.org/html5-qrcode-docs/docs/intro
-// To use Html5QrcodeScanner (more info below)
-import { Html5QrcodeScanner } from "html5-qrcode";
-
-// To use Html5Qrcode (more info below)
-import { Html5Qrcode } from "html5-qrcode";
-
 import Tablesort from 'tablesort';
 import { initWorkspace } from './js/workspace.js';
 import { initSortMenu } from './js/sort-menu.js';
 import { initPriceHistory } from './js/price-history.js';
+import { initScanner } from './js/scanner.js';
 document.addEventListener('DOMContentLoaded', () => {
     initWorkspace();
     initSortMenu();
     initPriceHistory();
+    initScanner();
     const table = document.getElementById('product-list');
     if (table) {
         // Initialize Tablesort
@@ -69,124 +64,4 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-
-    // QR Code scanner implementation
-    let html5QrScanner = null;
-    let cameraId = null;
-
-    function onScanSuccess(decodedText, decodedResult) {
-        // handle the scanned code - set as search term and submit the form
-        // console.log(`Code matched = ${decodedText}`, decodedResult);
-
-        // Close the QR scanner modal
-        const qrScannerModal = document.getElementById('qrScannerModal');
-        if (qrScannerModal && window.Flowbite) {
-            window.Flowbite.Modal.getOrCreateInstance(document.getElementById('qrScannerModal')).hide();
-        }
-
-        // Stop the scanner
-        stopScanner();
-
-        // Set the scanned text as search term and submit the form
-        const searchInput = document.querySelector('input[name="q"]');
-        if (searchInput) {
-            searchInput.value = decodedText;
-            const searchForm = document.getElementById('search-form');
-            if (searchForm) {
-                searchForm.submit();
-            }
-        }
-    }
-
-    // Initialize QR scanner when the modal is opened
-    const qrScanButton = document.getElementById('qr-scan-button');
-    if (qrScanButton) {
-        qrScanButton.addEventListener('click', () => {
-            // Initialize scanner after a small delay to ensure the modal is visible
-            setTimeout(() => {
-                if (!html5QrScanner) {
-                    // Create a loading message
-                    const readerElement = document.getElementById('reader');
-                    if (readerElement) {
-                        readerElement.innerHTML = '<div class="text-center p-4">Zaganjam kamero...</div>';
-                    }
-
-                    // Get container width for responsive QR box sizing
-                    const containerWidth = readerElement ? readerElement.clientWidth : 300;
-                    const qrboxSize = Math.min(containerWidth - 50, 250); // Responsive QR box size
-
-                    // Create the scanner instance
-                    html5QrScanner = new Html5Qrcode("reader");
-
-                    // Get available cameras
-                    Html5Qrcode.getCameras().then(devices => {
-                        if (devices && devices.length > 0) {
-                            // Select the first camera
-                            cameraId = devices[0].id;
-
-                            // Start scanning
-                            html5QrScanner.start(
-                                {
-                                    facingMode: "environment",
-                                },
-                                {
-                                    fps: 10,
-                                    qrbox: qrboxSize
-                                },
-                                onScanSuccess,
-                                (error) => {
-                                    // Just log errors but don't show to user
-                                    // console.warn(`Code scan error: ${error}`);
-                                }
-                            ).catch(err => {
-                                // console.error("Error starting scanner:", err);
-                                if (readerElement) {
-                                    readerElement.innerHTML = '<div class="text-center text-red-500 p-4">Napaka pri dostopu do kamere. Preverite dovoljenja.</div>';
-                                }
-                            });
-                        } else {
-                            if (readerElement) {
-                                readerElement.innerHTML = '<div class="text-center text-red-500 p-4">Ni razpoložljivih kamer.</div>';
-                            }
-                            // console.error("No cameras found");
-                        }
-                    }).catch(err => {
-                        // console.error("Error getting cameras:", err);
-                        if (readerElement) {
-                            readerElement.innerHTML = '<div class="text-center text-red-500 p-4">Napaka pri iskanju kamere. Preverite dovoljenja.</div>';
-                        }
-                    });
-                }
-            }, 300);
-        });
-    }    // Handle scanner modal close buttons
-    const qrScannerCloseBtn = document.getElementById('qrScannerCloseBtn');
-
-    function stopScanner() {
-        if (html5QrScanner && html5QrScanner.isScanning) {
-            html5QrScanner.stop()
-            // .then(() => {
-            //     console.log('QR Scanner stopped');
-            // }).catch(err => {
-            //     console.error('Error stopping QR scanner:', err);
-            // });
-            html5QrScanner = null;
-        }
-    }
-
-    if (qrScannerCloseBtn) {
-        qrScannerCloseBtn.addEventListener('click', stopScanner);
-    }
-
-    const cancelScanBtn = document.getElementById('cancelScanBtn');
-    if (cancelScanBtn) {
-        cancelScanBtn.addEventListener('click', stopScanner);
-    }
-
-    // Also handle modal hidden event to ensure scanner is stopped
-    document.addEventListener('hidden.bs.modal', function (event) {
-        if (event.target.id === 'qrScannerModal') {
-            stopScanner();
-        }
-    });
 });

@@ -136,4 +136,43 @@
       border-radius: 16px 16px 0 0;
     }
   }
+  .scanner-dialog {
+    width: 448px;
+    max-width: calc(100vw - 40px);
+    max-height: calc(100dvh - 40px);
+    margin: auto;
+    padding: 0;
+    overflow: auto;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.16);
+  }
+  .scanner-dialog::backdrop { background: #11182780; }
+  @media (max-width: 650px) {
+    .scanner-dialog {
+      width: 100%;
+      max-width: none;
+      height: 100dvh;
+      max-height: none;
+      border-radius: 0;
+    }
+  }
+  .scan-frame { position: absolute; inset: 30% 10%; }
+  .scan-corner { position: absolute; width: 22px; height: 22px; border: 0 solid var(--color-red-600); }
+  .scan-corner-tl { top: 0; left: 0; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 6px; }
+  .scan-corner-tr { top: 0; right: 0; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 6px; }
+  .scan-corner-bl { bottom: 0; left: 0; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 6px; }
+  .scan-corner-br { bottom: 0; right: 0; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 6px; }
+  .scan-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+    font-weight: 700;
+    border-radius: 9999px;
+  }
+  .scan-icon-ok { color: var(--color-green-700); background: var(--color-green-100); }
+  .scan-icon-warn { color: var(--color-red-700); background: var(--color-red-50); }
 }
