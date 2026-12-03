@@ -6,6 +6,7 @@ use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use App\Entity\ProductSort;
 use App\Entity\SearchTermCount;
+use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -25,6 +26,11 @@ class IndexController extends AbstractController
         $discountedOnly = (bool) $request->query->get('d', '');
         // all() throws a 400 if "sources" is not an array; drop nested values
         $sources = array_values(array_filter($request->query->all('sources'), 'is_string'));
+        // Unknown stores are dropped, the rest keep Product::SOURCES order; every store selected means no filter.
+        $sources = array_values(array_intersect(array_keys(Product::SOURCES), $sources));
+        if (count($sources) === count(Product::SOURCES)) {
+            $sources = [];
+        }
 
         $terms = explode(' ', $query);
         $terms = array_map('trim', $terms);
@@ -60,8 +66,19 @@ class IndexController extends AbstractController
             }
         }
 
-        $products = $em->getRepository(Product::class)->findByTerms($terms, $discountedOnly, $sources, $sort);
-        sort($terms);
+        $repo = $em->getRepository(Product::class);
+        $products = $repo->findByTerms($terms, $discountedOnly, $sources, $sort);
+
+        $bySource = $repo->countBySource($terms);
+        $countKey = $discountedOnly ? 'discounted' : 'total';
+        $storeCounts = array_map(fn (array $c) => $c[$countKey], $bySource);
+        $allCount = array_sum($storeCounts);
+        $scope = array_flip($sources ?: array_keys(Product::SOURCES));
+        $matchCount = array_sum(array_intersect_key($storeCounts, $scope));
+        $discountedCount = array_sum(array_column(array_intersect_key($bySource, $scope), 'discounted'));
+        $limited = $matchCount > ProductRepository::RESULT_LIMIT;
+        $historyCounts = $repo->countPriceHistories(array_map(fn (Product $p) => $p->getId(), $products));
+        $filtersActive = [] !== $sources || ($discountedOnly && [] !== $terms);
 
         $showSources = Product::SOURCES;
 
@@ -78,6 +95,13 @@ class IndexController extends AbstractController
             'sort' => $sort,
             'sources' => $showSources,
             'selectedSources' => $sources,
+            'storeCounts' => $storeCounts,
+            'allCount' => $allCount,
+            'matchCount' => $matchCount,
+            'discountedCount' => $discountedCount,
+            'limited' => $limited,
+            'historyCounts' => $historyCounts,
+            'filtersActive' => $filtersActive,
         ]);
     }
 

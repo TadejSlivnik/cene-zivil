@@ -55,6 +55,36 @@ final class ProductRepositoryTest extends KernelTestCase
         self::assertSame($this->ids('BC'), $this->ids(null, $this->repository()->findByTerms(['sorttest'], true)));
     }
 
+    public function testCountBySource(): void
+    {
+        $this->createProduct(['title' => 'counttest a', 'source' => Product::SOURCE_MERCATOR]);
+        $this->createProduct(['title' => 'counttest b', 'source' => Product::SOURCE_MERCATOR, 'discount' => 20]);
+        $this->createProduct(['title' => 'counttest c', 'source' => Product::SOURCE_SPAR, 'discount' => 10]);
+        $this->createProduct(['title' => 'counttest d', 'source' => Product::SOURCE_HOFER, 'deletedAt' => new \DateTime()]);
+        $this->createProduct(['title' => 'other', 'source' => Product::SOURCE_LIDL]);
+
+        $counts = $this->repository()->countBySource(['counttest']);
+
+        self::assertSame(array_keys(Product::SOURCES), array_keys($counts));
+        self::assertSame(['total' => 2, 'discounted' => 1], $counts[Product::SOURCE_MERCATOR]);
+        self::assertSame(['total' => 1, 'discounted' => 1], $counts[Product::SOURCE_SPAR]);
+        foreach ([Product::SOURCE_HOFER, Product::SOURCE_LIDL, Product::SOURCE_DM, Product::SOURCE_TUS] as $source) {
+            self::assertSame(['total' => 0, 'discounted' => 0], $counts[$source]);
+        }
+    }
+
+    public function testCountPriceHistories(): void
+    {
+        $x = $this->createProduct(['title' => 'histtest x']);
+        $y = $this->createProduct(['title' => 'histtest y']);
+        for ($i = 0; $i < 3; ++$i) {
+            $this->createPriceHistory($x);
+        }
+
+        self::assertSame([$x->getId() => 3], $this->repository()->countPriceHistories([$x->getId(), $y->getId()]));
+        self::assertSame([], $this->repository()->countPriceHistories([]));
+    }
+
     private function repository(): ProductRepository
     {
         return $this->getEntityManager()->getRepository(Product::class);

@@ -2,8 +2,11 @@
 
 namespace App\Repository;
 
+use App\Entity\Product;
+use App\Entity\ProductPriceHistory;
 use App\Entity\ProductSort;
 use Doctrine\ORM\EntityRepository;
+use Doctrine\ORM\Query\Expr\Andx;
 use Doctrine\ORM\QueryBuilder;
 
 class ProductRepository extends EntityRepository
@@ -32,6 +35,17 @@ class ProductRepository extends EntityRepository
             $qb->setParameter('sources', $sources);
         }
 
+        $this->applyTerms($qb, $and, $terms);
+
+        if ($and->count() > 0) {
+            $qb->andWhere($and);
+        }
+
+        return $qb->getQuery()->getResult();
+    }
+
+    private function applyTerms(QueryBuilder $qb, Andx $and, array $terms): void
+    {
         foreach ($terms as $k => $term) {
             $and->add($qb->expr()->orX(
                 $qb->expr()->like('p.title', ":termA$k"),
@@ -39,12 +53,62 @@ class ProductRepository extends EntityRepository
             ));
             $qb->setParameter("termA$k", "%$term%")->setParameter("termB$k", "%,$term,%");
         }
+    }
 
+    /**
+     * Matches per store for the search terms, ignoring the store filter and the discount switch.
+     *
+     * @return array<string, array{total: int, discounted: int}> one entry per Product::SOURCES key, in that order
+     */
+    public function countBySource(array $terms): array
+    {
+        $qb = $this->createQueryBuilder('p')
+            ->select('p.source AS source', 'COUNT(p.id) AS total', 'SUM(CASE WHEN p.discount > 0 THEN 1 ELSE 0 END) AS discounted')
+            ->andWhere('p.deletedAt IS NULL')
+            ->groupBy('p.source');
+
+        $and = $qb->expr()->andX();
+        $this->applyTerms($qb, $and, $terms);
         if ($and->count() > 0) {
             $qb->andWhere($and);
         }
 
-        return $qb->getQuery()->getResult();
+        $counts = array_fill_keys(array_keys(Product::SOURCES), ['total' => 0, 'discounted' => 0]);
+        foreach ($qb->getQuery()->getArrayResult() as $row) {
+            if (isset($counts[$row['source']])) {
+                $counts[$row['source']] = ['total' => (int) $row['total'], 'discounted' => (int) $row['discounted']];
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * @param int[] $productIds
+     *
+     * @return array<int, int> productId => number of ProductPriceHistory rows
+     */
+    public function countPriceHistories(array $productIds): array
+    {
+        if (!$productIds) {
+            return [];
+        }
+
+        $rows = $this->getEntityManager()->createQueryBuilder()
+            ->select('IDENTITY(h.product) AS productId', 'COUNT(h.id) AS records')
+            ->from(ProductPriceHistory::class, 'h')
+            ->where('h.product IN (:ids)')
+            ->setParameter('ids', $productIds)
+            ->groupBy('h.product')
+            ->getQuery()
+            ->getArrayResult();
+
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[(int) $row['productId']] = (int) $row['records'];
+        }
+
+        return $counts;
     }
 
     private function applySort(QueryBuilder $qb, ProductSort $sort): void
