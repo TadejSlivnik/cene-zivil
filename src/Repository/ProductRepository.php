@@ -6,7 +6,6 @@ use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use App\Entity\ProductSort;
 use Doctrine\ORM\EntityRepository;
-use Doctrine\ORM\Query\Expr\Andx;
 use Doctrine\ORM\QueryBuilder;
 
 class ProductRepository extends EntityRepository
@@ -21,33 +20,25 @@ class ProductRepository extends EntityRepository
             ->andWhere('p.deletedAt IS NULL')
             ->setMaxResults(self::RESULT_LIMIT);
 
-        $and = $qb->expr()->andX();
-
         if ($discountedOnly) {
-            $and->add($qb->expr()->gt('p.discount', 0));
-            $and->add($qb->expr()->isNotNull('p.discount'));
+            $qb->andWhere('p.discount > 0')->andWhere('p.discount IS NOT NULL');
         }
 
         $this->applySort($qb, $sort);
 
         if (!empty($sources)) {
-            $and->add($qb->expr()->in('p.source', ':sources'));
-            $qb->setParameter('sources', $sources);
+            $qb->andWhere('p.source IN (:sources)')->setParameter('sources', $sources);
         }
 
-        $this->applyTerms($qb, $and, $terms);
-
-        if ($and->count() > 0) {
-            $qb->andWhere($and);
-        }
+        $this->applyTerms($qb, $terms);
 
         return $qb->getQuery()->getResult();
     }
 
-    private function applyTerms(QueryBuilder $qb, Andx $and, array $terms): void
+    private function applyTerms(QueryBuilder $qb, array $terms): void
     {
         foreach ($terms as $k => $term) {
-            $and->add($qb->expr()->orX(
+            $qb->andWhere($qb->expr()->orX(
                 $qb->expr()->like('p.title', ":termA$k"),
                 $qb->expr()->like('p.ean', ":termB$k")
             ));
@@ -67,11 +58,7 @@ class ProductRepository extends EntityRepository
             ->andWhere('p.deletedAt IS NULL')
             ->groupBy('p.source');
 
-        $and = $qb->expr()->andX();
-        $this->applyTerms($qb, $and, $terms);
-        if ($and->count() > 0) {
-            $qb->andWhere($and);
-        }
+        $this->applyTerms($qb, $terms);
 
         $counts = array_fill_keys(array_keys(Product::SOURCES), ['total' => 0, 'discounted' => 0]);
         foreach ($qb->getQuery()->getArrayResult() as $row) {
