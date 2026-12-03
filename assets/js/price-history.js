@@ -1,4 +1,6 @@
 // Price-history dialog: stats, a stepped Chart.js chart (loaded on first open) and a data table.
+import { closeOnBackdropClick } from './dialog.js';
+
 const DAY = 86400000;
 const money = new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR' });
 const plain = new Intl.NumberFormat('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -205,15 +207,14 @@ export function initPriceHistory() {
         drawChart(points, now, renderToken);
     }
 
-    function setPressed(group, attr, value) {
+    function setPressed(attr, value) {
         dialog.querySelectorAll(`[${attr}]`).forEach((el) => {
             el.setAttribute('aria-pressed', el.getAttribute(attr) === value ? 'true' : 'false');
         });
-        return group;
     }
 
     function setView(view) {
-        setPressed(null, 'data-view', view);
+        setPressed('data-view', view);
         $('history-chart-view').hidden = view !== 'chart';
         $('history-table-view').hidden = view !== 'table';
     }
@@ -226,7 +227,7 @@ export function initPriceHistory() {
         const { signal } = controller;
         data = null;
         days = '90';
-        setPressed(null, 'data-days', days);
+        setPressed('data-days', days);
         setView('chart');
         destroyChart();
         $('history-product').textContent = row?.querySelector('[data-row-title]')?.textContent.trim() ?? '';
@@ -282,7 +283,7 @@ export function initPriceHistory() {
         const range = target.closest('[data-days]');
         if (range && data) {
             days = range.dataset.days;
-            setPressed(null, 'data-days', days);
+            setPressed('data-days', days);
             render();
             return;
         }
@@ -292,20 +293,7 @@ export function initPriceHistory() {
         }
     });
 
-    let pressedOutside = false;
-    const outside = (event) => {
-        const rect = dialog.getBoundingClientRect();
-        return event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom;
-    };
-    dialog.addEventListener('pointerdown', (event) => {
-        pressedOutside = outside(event);
-    });
-    dialog.addEventListener('pointerup', (event) => {
-        if (pressedOutside && outside(event)) {
-            dialog.close();
-        }
-        pressedOutside = false;
-    });
+    closeOnBackdropClick(dialog);
 
     plot.addEventListener('keydown', (event) => {
         const last = chartPoints.length - 1;
