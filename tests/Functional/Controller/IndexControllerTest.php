@@ -175,6 +175,24 @@ final class IndexControllerTest extends WebTestCase
         );
     }
 
+    public function testFragmentFormatsAllCountLikeThePage(): void
+    {
+        $em = $this->getEntityManager();
+        for ($i = 0; $i < 1000; ++$i) {
+            $em->persist((new Product())
+                ->setSource(Product::SOURCE_MERCATOR)->setProductId('bulk-'.$i)->setTitle('Jogurt '.$i)
+                ->setPrice(1.0)->setRegularPrice(1.0)->setUnit('kos')->setUnitPrice(1.0)->setUnitQuantity(1)
+                ->setUrl('https://example.test/bulk-'.$i)->setPriceUpdatedAt(new \DateTime()));
+        }
+        $em->flush();
+
+        $page = trim($this->client->request('GET', '/', ['q' => 'jogurt'])->filter('[data-source-tile-all] [data-count="all"]')->text());
+        $fragment = trim($this->client->request('GET', '/rezultati', ['q' => 'jogurt'])->filter('#result-counts [data-count="all"]')->text());
+
+        self::assertSame('1.000', $page);
+        self::assertSame($page, $fragment);
+    }
+
     public function testFragmentCountsWithDiscountSwitch(): void
     {
         $crawler = $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'd' => '1']);

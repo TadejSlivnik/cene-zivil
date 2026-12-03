@@ -1,7 +1,7 @@
 {% import 'index/_macros.html.twig' as m %}
 {% include 'index/_results.html.twig' %}
 <div id="result-counts" hidden>
-	<span data-count="all" data-value="{{ allCount }}">{{ allCount }}</span>
+	<span data-count="all" data-value="{{ allCount }}">{{ allCount|number_format(0, ',', '.') }}</span>
 	{% for key, name in sources %}
 		<span data-count="{{ key }}" data-value="{{ storeCounts[key] }}">{{ m.izdelki(storeCounts[key]) }}</span>
 	{% endfor %}
