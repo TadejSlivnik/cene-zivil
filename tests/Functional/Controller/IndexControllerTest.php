@@ -79,7 +79,7 @@ final class IndexControllerTest extends WebTestCase
 
         $this->client->request('GET', '/', ['q' => '383000000002']);
         self::assertSame([], $this->listedProductIds(), 'a partial EAN does not match the ",ean," list');
-        self::assertSelectorExists('td.no-results');
+        self::assertSelectorExists('[data-empty-state]');
     }
 
     public function testFilterBySource(): void
@@ -192,6 +192,78 @@ final class IndexControllerTest extends WebTestCase
         $this->client->request('GET', '/chart/'.$this->milkSpar->getId());
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testDiscountedRowShowsPreviousPriceAndBadge(): void
+    {
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko']);
+
+        $discounted = $crawler->filter('[data-product-id="'.$this->milkDiscounted->getId().'"]');
+        self::assertStringContainsString('1,29', $discounted->filter('s')->text());
+        self::assertStringContainsString('−23 %', $discounted->text());
+        self::assertCount(0, $crawler->filter('[data-product-id="'.$this->milkSpar->getId().'"] s'));
+    }
+
+    public function testHistoryButtonNeedsMoreThanTwoRecords(): void
+    {
+        for ($i = 0; $i < 3; ++$i) {
+            $this->createPriceHistory($this->milkDiscounted);
+        }
+        for ($i = 0; $i < 2; ++$i) {
+            $this->createPriceHistory($this->milkSpar);
+        }
+
+        $this->client->request('GET', '/', ['q' => 'mleko']);
+
+        self::assertSelectorExists('[data-history-id="'.$this->milkDiscounted->getId().'"]');
+        self::assertSelectorNotExists('[data-history-id="'.$this->milkSpar->getId().'"]');
+    }
+
+    public function testUnitSortGroupsUnits(): void
+    {
+        $this->createProduct(['title' => 'Sok 1 l', 'unit' => 'l', 'unitPrice' => 1.5]);
+        $this->createProduct(['title' => 'Sok 1 kg', 'unit' => 'kg', 'unitPrice' => 2.5]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'sok', 'sort' => 'unit-asc']);
+
+        $headings = $crawler->filter('#results h3')->each(fn ($h) => trim($h->text()));
+        self::assertSame(['Na liter · €/l', 'Na kilogram · €/kg'], $headings);
+    }
+
+    public function testEmptyStateOffersResetOnlyWithFilters(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'nicnetakega']);
+        self::assertSelectorExists('[data-empty-state]');
+        self::assertSelectorNotExists('[data-reset-filters]');
+
+        $this->client->request('GET', '/?q=kruh&sources[]=spar');
+        self::assertSelectorExists('[data-empty-state] [data-reset-filters]');
+    }
+
+    public function testRetailerLinkOnlyForHttpUrls(): void
+    {
+        $evil = $this->createProduct(['title' => 'Zlobni izdelek', 'url' => 'javascript:alert(1)']);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'zlobni']);
+
+        $row = $crawler->filter('[data-product-id="'.$evil->getId().'"]');
+        self::assertCount(1, $row);
+        self::assertCount(0, $row->filter('a'));
+        self::assertCount(1, $this->client->request('GET', '/', ['q' => 'mleko'])->filter('[data-product-id="'.$this->milkDiscounted->getId().'"] a[rel="nofollow noopener noreferrer"]'));
+    }
+
+    public function testStalePriceShowsDaysSinceRefresh(): void
+    {
+        $old = $this->createProduct(['title' => 'Stari izdelek', 'priceUpdatedAt' => new \DateTime('-3 days')]);
+        $yesterday = $this->createProduct(['title' => 'Vcerajsnji izdelek', 'priceUpdatedAt' => new \DateTime('-1 day')]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'izdelek']);
+
+        self::assertStringContainsString('osveženo pred 3 dnevi', $crawler->filter('[data-product-id="'.$old->getId().'"]')->text());
+        self::assertStringContainsString('osveženo pred 1 dnevom', $crawler->filter('[data-product-id="'.$yesterday->getId().'"]')->text());
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko']);
+        self::assertCount(0, $crawler->filter('[data-row-stale]'));
     }
 
     public function testLegalPages(): void

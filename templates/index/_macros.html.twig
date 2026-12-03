@@ -1,0 +1,12 @@
+{% macro izdelki(n) -%}
+    {{ n|number_format(0, ',', '.') }} {{ n % 100 == 1 ? 'izdelek' : (n % 100 == 2 ? 'izdelka' : (n % 100 in [3, 4] ? 'izdelki' : 'izdelkov')) }}
+{%- endmacro %}
+
+{# Instrumental after "pred": 1 dnevom, 2 dnevoma, 3+ dnevi #}
+{% macro dni(n) -%}
+    {{ n }} {{ n % 100 == 1 ? 'dnevom' : (n % 100 == 2 ? 'dnevoma' : 'dnevi') }}
+{%- endmacro %}
+
+{% macro unitHeading(unit) -%}
+    {{ {'l': 'Na liter · €/l', 'kg': 'Na kilogram · €/kg', 'kos': 'Na kos · €/kos', 'm': 'Na meter · €/m'}[unit] ?? ('Na enoto · €/' ~ unit) }}
+{%- endmacro %}
