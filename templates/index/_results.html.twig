@@ -83,8 +83,8 @@
 				<p class="mt-1 text-sm text-gray-500">Izberite drugo trgovino ali vključite vse izdelke.</p>
 				<button type="button" data-reset-filters class="mt-4 px-4 min-h-11 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Ponastavi filtre</button>
 			{% elseif terms %}
-				<h3 class="text-base font-semibold text-gray-900">Ni izdelkov za »{{ terms|join(' ') }}«.</h3>
-				<p class="mt-1 text-sm text-gray-500">Preverite zapis ali poskusite z drugim izrazom.</p>
+				<h3 class="text-base font-semibold text-gray-900">Za »{{ terms|join(' ') }}« ni zadetkov.</h3>
+				<p class="mt-1 text-sm text-gray-500">Vpišite eno besedo ali le njen začetek, npr. »jogurt« namesto »jogurti«, črtno kodo pa v celoti.</p>
 			{% else %}
 				<h3 class="text-base font-semibold text-gray-900">Trenutno ni znižanih izdelkov.</h3>
 			{% endif %}
