@@ -7,15 +7,12 @@ use App\Entity\ProductPriceHistory;
 use App\Entity\SearchTermCount;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 class IndexController extends AbstractController
 {
-    private const MAX_PINS = 100;
     private const MAX_TERMS = 10;
     private const MAX_TERM_LENGTH = 100;
     private const MAX_SESSION_TERMS = 200;
@@ -60,9 +57,7 @@ class IndexController extends AbstractController
             }
         }
 
-        $pins = $this->getPinsValue($request);
-
-        $products = $em->getRepository(Product::class)->findByTerms($terms, $discountedOnly, $sources, $terms ? $pins : []);
+        $products = $em->getRepository(Product::class)->findByTerms($terms, $discountedOnly, $sources);
         sort($terms);
 
         $showSources = Product::SOURCES;
@@ -79,7 +74,6 @@ class IndexController extends AbstractController
             'discountedOnly' => $discountedOnly,
             'sources' => $showSources,
             'selectedSources' => $sources,
-            'pins' => $pins,
         ]);
     }
 
@@ -99,46 +93,6 @@ class IndexController extends AbstractController
             'title' => 'Pogoji uporabe',
             'canonical' => 'https://www.cene-zivil.si/pogoji-uporabe',
         ]);
-    }
-
-    #[Route('/pin/{id}', name: 'pin', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function pin($id, Request $request)
-    {
-        $id = (int) $id;
-        $pins = $this->getPinsValue($request);
-
-        if (in_array($id, $pins, true)) {
-            $pins = array_values(array_diff($pins, [$id]));
-        } elseif (count($pins) < self::MAX_PINS) {
-            $pins[] = $id;
-        }
-
-        $response = new Response();
-        $response->headers->setCookie(new Cookie('zivila-pin', json_encode($pins), time() + 3600 * 24 * 30));
-
-        return $response;
-    }
-
-    /**
-     * The cookie is client-controlled: only keep positive integer IDs, as a plain list.
-     *
-     * @return int[]
-     */
-    private function getPinsValue(Request $request): array
-    {
-        $pins = json_decode((string) $request->cookies->get('zivila-pin', ''), true);
-        if (!is_array($pins)) {
-            return [];
-        }
-
-        $ids = [];
-        foreach ($pins as $pin) {
-            if ((is_int($pin) || (is_string($pin) && ctype_digit($pin))) && (int) $pin > 0) {
-                $ids[] = (int) $pin;
-            }
-        }
-
-        return array_slice(array_values(array_unique($ids)), 0, self::MAX_PINS);
     }
 
     #[Route('/chart/{productId}', name: 'chart', methods: ['GET'])]

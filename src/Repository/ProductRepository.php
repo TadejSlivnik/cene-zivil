@@ -6,31 +6,13 @@ use Doctrine\ORM\EntityRepository;
 
 class ProductRepository extends EntityRepository
 {
-    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = [], array $pins = []): array
+    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = []): array
     {
         $qb = $this->createQueryBuilder('p')
             ->andWhere('p.deletedAt IS NULL')
             ->setMaxResults(500);
 
-        $or = $qb->expr()->orX();
         $and = $qb->expr()->andX();
-
-        if ($pins) {
-            $or->add($qb->expr()->in('p.id', ':pins'));
-            $qb->setParameter('pins', $pins);
-
-            // Both values are interpolated into DQL, so both must be integers.
-            $caseExpr = 'CASE';
-            foreach (array_values($pins) as $i => $id) {
-                $id = (int) $id;
-                $caseExpr .= " WHEN p.id = $id THEN $i";
-            }
-            $caseExpr .= ' ELSE 1000 END';
-
-            // Select hidden pin_order and order by it
-            $qb->addSelect("($caseExpr) AS HIDDEN pin_order");
-            $qb->addOrderBy('pin_order', 'ASC');
-        }
 
         if ($discountedOnly) {
             $and->add($qb->expr()->gt('p.discount', 0));
@@ -59,8 +41,9 @@ class ProductRepository extends EntityRepository
             $qb->setParameter("termA$k", "%$term%")->setParameter("termB$k", "%,$term,%");
         }
 
-        $or->add($and);
-        $qb->andWhere($or);
+        if ($and->count() > 0) {
+            $qb->andWhere($and);
+        }
 
         return $qb->getQuery()->getResult();
     }

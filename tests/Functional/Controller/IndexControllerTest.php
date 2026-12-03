@@ -40,7 +40,7 @@ final class IndexControllerTest extends WebTestCase
      */
     private function listedProductIds(): array
     {
-        return $this->client->getCrawler()->filter('button.fetch-button')->each(fn ($button) => (int) $button->attr('data-id'));
+        return $this->client->getCrawler()->filter('[data-product-id]')->each(fn ($row) => (int) $row->attr('data-product-id'));
     }
 
     public function testHomepageListsOnlyDiscountedProducts(): void
@@ -96,32 +96,19 @@ final class IndexControllerTest extends WebTestCase
         self::assertSame([$this->milkDiscounted->getId()], $this->listedProductIds());
     }
 
-    public function testPinnedProductsAreListedFirstEvenIfTheyDoNotMatch(): void
+    public function testPinCookieIsIgnored(): void
     {
         $this->client->getCookieJar()->set(new Cookie('zivila-pin', json_encode([$this->bread->getId()])));
         $this->client->request('GET', '/', ['q' => 'mleko']);
 
-        $ids = $this->listedProductIds();
-        self::assertSame($this->bread->getId(), $ids[0]);
-        self::assertCount(3, $ids);
-    }
-
-    public function testPinsFromTheOldStringCookieFormatStillWork(): void
-    {
-        $this->client->getCookieJar()->set(new Cookie('zivila-pin', json_encode([(string) $this->bread->getId()])));
-        $this->client->request('GET', '/', ['q' => 'mleko']);
-
-        self::assertSame($this->bread->getId(), $this->listedProductIds()[0]);
-    }
-
-    public function testMaliciousPinCookieIsIgnored(): void
-    {
-        // Regression: the keys of a JSON-object cookie used to be interpolated into DQL
-        $this->client->getCookieJar()->set(new Cookie('zivila-pin', '{"1 THEN 0 WHEN 1=1":5,"x":[1]}'));
-        $this->client->request('GET', '/', ['q' => 'mleko']);
-
-        self::assertResponseIsSuccessful();
         self::assertEqualsCanonicalizing([$this->milkDiscounted->getId(), $this->milkSpar->getId()], $this->listedProductIds());
+    }
+
+    public function testPinRouteIsGone(): void
+    {
+        $this->client->request('GET', '/pin/1');
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testSearchTermsAreCappedAndCounted(): void
@@ -162,34 +149,6 @@ final class IndexControllerTest extends WebTestCase
         $this->client->request('GET', '/', $query);
 
         self::assertResponseStatusCodeSame(400);
-    }
-
-    public function testPinTogglesTheCookie(): void
-    {
-        $id = $this->milkSpar->getId();
-
-        $this->client->request('GET', "/pin/$id");
-        self::assertResponseIsSuccessful();
-        self::assertSame([$id], json_decode($this->client->getCookieJar()->get('zivila-pin')->getValue(), true));
-
-        $this->client->request('GET', "/pin/$id");
-        self::assertSame([], json_decode($this->client->getCookieJar()->get('zivila-pin')->getValue(), true));
-    }
-
-    public function testPinCookieIsHttpOnly(): void
-    {
-        $this->client->request('GET', '/pin/1');
-
-        self::assertResponseHasCookie('zivila-pin');
-        $cookie = $this->client->getResponse()->headers->getCookies()[0];
-        self::assertTrue($cookie->isHttpOnly());
-    }
-
-    public function testPinRequiresNumericId(): void
-    {
-        $this->client->request('GET', '/pin/abc');
-
-        self::assertResponseStatusCodeSame(404);
     }
 
     public function testChartReturnsPriceHistory(): void
