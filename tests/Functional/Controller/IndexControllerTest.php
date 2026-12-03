@@ -40,7 +40,7 @@ final class IndexControllerTest extends WebTestCase
      */
     private function listedProductIds(): array
     {
-        return $this->client->getCrawler()->filter('button.fetch-button')->each(fn ($button) => (int) $button->attr('data-id'));
+        return $this->client->getCrawler()->filter('[data-product-id]')->each(fn ($row) => (int) $row->attr('data-product-id'));
     }
 
     public function testHomepageListsOnlyDiscountedProducts(): void
@@ -79,7 +79,7 @@ final class IndexControllerTest extends WebTestCase
 
         $this->client->request('GET', '/', ['q' => '383000000002']);
         self::assertSame([], $this->listedProductIds(), 'a partial EAN does not match the ",ean," list');
-        self::assertSelectorExists('td.no-results');
+        self::assertSelectorExists('[data-empty-state]');
     }
 
     public function testFilterBySource(): void
@@ -96,32 +96,19 @@ final class IndexControllerTest extends WebTestCase
         self::assertSame([$this->milkDiscounted->getId()], $this->listedProductIds());
     }
 
-    public function testPinnedProductsAreListedFirstEvenIfTheyDoNotMatch(): void
+    public function testPinCookieIsIgnored(): void
     {
         $this->client->getCookieJar()->set(new Cookie('zivila-pin', json_encode([$this->bread->getId()])));
         $this->client->request('GET', '/', ['q' => 'mleko']);
 
-        $ids = $this->listedProductIds();
-        self::assertSame($this->bread->getId(), $ids[0]);
-        self::assertCount(3, $ids);
-    }
-
-    public function testPinsFromTheOldStringCookieFormatStillWork(): void
-    {
-        $this->client->getCookieJar()->set(new Cookie('zivila-pin', json_encode([(string) $this->bread->getId()])));
-        $this->client->request('GET', '/', ['q' => 'mleko']);
-
-        self::assertSame($this->bread->getId(), $this->listedProductIds()[0]);
-    }
-
-    public function testMaliciousPinCookieIsIgnored(): void
-    {
-        // Regression: the keys of a JSON-object cookie used to be interpolated into DQL
-        $this->client->getCookieJar()->set(new Cookie('zivila-pin', '{"1 THEN 0 WHEN 1=1":5,"x":[1]}'));
-        $this->client->request('GET', '/', ['q' => 'mleko']);
-
-        self::assertResponseIsSuccessful();
         self::assertEqualsCanonicalizing([$this->milkDiscounted->getId(), $this->milkSpar->getId()], $this->listedProductIds());
+    }
+
+    public function testPinRouteIsGone(): void
+    {
+        $this->client->request('GET', '/pin/1');
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testSearchTermsAreCappedAndCounted(): void
@@ -154,6 +141,7 @@ final class IndexControllerTest extends WebTestCase
     {
         yield 'sources as a string' => [['q' => 'mleko', 'sources' => 'spar']];
         yield 'q as an array' => [['q' => ['mleko']]];
+        yield 'sort as an array' => [['q' => 'mleko', 'sort' => ['price-asc']]];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
@@ -164,32 +152,97 @@ final class IndexControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(400);
     }
 
-    public function testPinTogglesTheCookie(): void
+    public function testResultsFragment(): void
     {
-        $id = $this->milkSpar->getId();
+        $crawler = $this->client->request('GET', '/rezultati', ['q' => 'mleko']);
 
-        $this->client->request('GET', "/pin/$id");
         self::assertResponseIsSuccessful();
-        self::assertSame([$id], json_decode($this->client->getCookieJar()->get('zivila-pin')->getValue(), true));
-
-        $this->client->request('GET', "/pin/$id");
-        self::assertSame([], json_decode($this->client->getCookieJar()->get('zivila-pin')->getValue(), true));
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex');
+        self::assertCount(0, $crawler->filter('title'));
+        self::assertCount(1, $crawler->filter('#results'));
+        self::assertEqualsCanonicalizing([$this->milkDiscounted->getId(), $this->milkSpar->getId()], $this->listedProductIds());
+        self::assertSame('2', trim($crawler->filter('#result-counts [data-count="all"]')->text()));
     }
 
-    public function testPinCookieIsHttpOnly(): void
+    public function testFragmentCountsIgnoreStoreFilter(): void
     {
-        $this->client->request('GET', '/pin/1');
+        $crawler = $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'sources' => ['spar']]);
 
-        self::assertResponseHasCookie('zivila-pin');
-        $cookie = $this->client->getResponse()->headers->getCookies()[0];
-        self::assertTrue($cookie->isHttpOnly());
+        self::assertSame([$this->milkSpar->getId()], $this->listedProductIds());
+        self::assertSame(
+            ['all' => '2', 'mercator' => '1 izdelek', 'spar' => '1 izdelek', 'hofer' => '0 izdelkov', 'discounted' => '0 izdelkov'],
+            $this->fragmentCounts($crawler, ['all', 'mercator', 'spar', 'hofer', 'discounted']),
+        );
     }
 
-    public function testPinRequiresNumericId(): void
+    public function testFragmentFormatsAllCountLikeThePage(): void
     {
-        $this->client->request('GET', '/pin/abc');
+        $em = $this->getEntityManager();
+        for ($i = 0; $i < 1000; ++$i) {
+            $em->persist((new Product())
+                ->setSource(Product::SOURCE_MERCATOR)->setProductId('bulk-'.$i)->setTitle('Jogurt '.$i)
+                ->setPrice(1.0)->setRegularPrice(1.0)->setUnit('kos')->setUnitPrice(1.0)->setUnitQuantity(1)
+                ->setUrl('https://example.test/bulk-'.$i)->setPriceUpdatedAt(new \DateTime()));
+        }
+        $em->flush();
 
-        self::assertResponseStatusCodeSame(404);
+        $page = trim($this->client->request('GET', '/', ['q' => 'jogurt'])->filter('[data-source-tile-all] [data-count="all"]')->text());
+        $fragment = trim($this->client->request('GET', '/rezultati', ['q' => 'jogurt'])->filter('#result-counts [data-count="all"]')->text());
+
+        self::assertSame('1.000', $page);
+        self::assertSame($page, $fragment);
+    }
+
+    public function testFragmentCountsWithDiscountSwitch(): void
+    {
+        $crawler = $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'd' => '1']);
+
+        self::assertSame(
+            ['all' => '1', 'mercator' => '1 izdelek', 'spar' => '0 izdelkov', 'discounted' => '1 izdelek'],
+            $this->fragmentCounts($crawler, ['all', 'mercator', 'spar', 'discounted']),
+        );
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
+    public function testFragmentRejectsMalformedQuery(array $query): void
+    {
+        $this->client->request('GET', '/rezultati', $query);
+
+        self::assertResponseStatusCodeSame(400);
+    }
+
+    public function testFragmentCountsSearchTermOncePerSession(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'mleko']);
+        $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'd' => '1']);
+
+        $count = $this->getEntityManager()->getRepository(SearchTermCount::class)->find('mleko');
+        self::assertSame(1, $count->getCount());
+    }
+
+    /**
+     * @param list<string> $keys
+     *
+     * @return array<string, string>
+     */
+    private function fragmentCounts(\Symfony\Component\DomCrawler\Crawler $crawler, array $keys): array
+    {
+        $counts = [];
+        foreach ($keys as $key) {
+            $counts[$key] = trim($crawler->filter('#result-counts [data-count="'.$key.'"]')->text());
+        }
+
+        return $counts;
+    }
+
+    public function testUnknownSortFallsBackToDefault(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'mleko', 'sort' => 'bogus']);
+
+        self::assertResponseIsSuccessful();
+        $ids = $this->listedProductIds();
+        self::assertContains($this->milkDiscounted->getId(), $ids);
+        self::assertContains($this->milkSpar->getId(), $ids);
     }
 
     public function testChartReturnsPriceHistory(): void
@@ -203,10 +256,23 @@ final class IndexControllerTest extends WebTestCase
         self::assertResponseHeaderSame('content-type', 'application/json');
         $data = json_decode($this->client->getResponse()->getContent(), true);
         self::assertSame('Mleko polnomastno 1 l', $data['title']);
-        self::assertSame('Mercator', $data['trgovina']);
-        self::assertCount(2, $data['datasets'][0]['data']);
-        self::assertSame([1.29, 0.99], array_column($data['datasets'][0]['data'], 'y'));
-        self::assertCount(2, $data['datasets'][0]['formattedData']);
+        self::assertSame('Mercator', $data['store']);
+        self::assertSame(0.99, $data['price']);
+        self::assertArrayHasKey('unitPrice', $data);
+        self::assertArrayHasKey('unit', $data);
+        self::assertCount(2, $data['records']);
+        self::assertSame([1.29, 0.99], array_column($data['records'], 'price'));
+        foreach ($data['records'] as $record) {
+            self::assertArrayHasKey('date', $record);
+            self::assertArrayHasKey('unitPrice', $record);
+        }
+    }
+
+    public function testChartRequiresNumericId(): void
+    {
+        $this->client->request('GET', '/chart/abc');
+
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testChartForUnknownProduct(): void
@@ -222,6 +288,80 @@ final class IndexControllerTest extends WebTestCase
         $this->client->request('GET', '/chart/'.$this->milkSpar->getId());
 
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testDiscountedRowShowsPreviousPriceAndBadge(): void
+    {
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko']);
+
+        $discounted = $crawler->filter('[data-product-id="'.$this->milkDiscounted->getId().'"]');
+        self::assertStringContainsString('1,29', $discounted->filter('s')->text());
+        self::assertStringContainsString('−23 %', $discounted->text());
+        self::assertCount(0, $crawler->filter('[data-product-id="'.$this->milkSpar->getId().'"] s'));
+    }
+
+    public function testHistoryButtonNeedsMoreThanTwoRecords(): void
+    {
+        for ($i = 0; $i < 3; ++$i) {
+            $this->createPriceHistory($this->milkDiscounted);
+        }
+        for ($i = 0; $i < 2; ++$i) {
+            $this->createPriceHistory($this->milkSpar);
+        }
+
+        $this->client->request('GET', '/', ['q' => 'mleko']);
+
+        self::assertSelectorExists('[data-history-id="'.$this->milkDiscounted->getId().'"]');
+        self::assertSelectorNotExists('[data-history-id="'.$this->milkSpar->getId().'"]');
+    }
+
+    public function testUnitSortGroupsUnits(): void
+    {
+        $this->createProduct(['title' => 'Sok 1 l', 'unit' => 'l', 'unitPrice' => 1.5]);
+        $this->createProduct(['title' => 'Sok 1 kg', 'unit' => 'kg', 'unitPrice' => 2.5]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'sok', 'sort' => 'unit-asc']);
+
+        $headings = $crawler->filter('#results h3')->each(fn ($h) => trim($h->text()));
+        self::assertSame(['Na liter · €/l', 'Na kilogram · €/kg'], $headings);
+    }
+
+    public function testEmptyStateOffersResetOnlyWithFilters(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'nicnetakega']);
+        self::assertSelectorExists('[data-empty-state]');
+        self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
+        self::assertSelectorExists('aside [data-reset-filters][hidden]');
+
+        $this->client->request('GET', '/?q=kruh&sources[]=spar');
+        self::assertSelectorExists('[data-empty-state] [data-reset-filters]');
+        self::assertSelectorExists('aside [data-reset-filters]:not([hidden])');
+    }
+
+    public function testRetailerLinkOnlyForHttpUrls(): void
+    {
+        $evil = $this->createProduct(['title' => 'Zlobni izdelek', 'url' => 'javascript:alert(1)']);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'zlobni']);
+
+        $row = $crawler->filter('[data-product-id="'.$evil->getId().'"]');
+        self::assertCount(1, $row);
+        self::assertCount(0, $row->filter('a'));
+        self::assertCount(1, $this->client->request('GET', '/', ['q' => 'mleko'])->filter('[data-product-id="'.$this->milkDiscounted->getId().'"] a[rel="nofollow noopener noreferrer"]'));
+    }
+
+    public function testStalePriceShowsDaysSinceRefresh(): void
+    {
+        $old = $this->createProduct(['title' => 'Stari izdelek', 'priceUpdatedAt' => new \DateTime('-3 days')]);
+        $yesterday = $this->createProduct(['title' => 'Vcerajsnji izdelek', 'priceUpdatedAt' => new \DateTime('-1 day')]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'izdelek']);
+
+        self::assertStringContainsString('osveženo pred 3 dnevi', $crawler->filter('[data-product-id="'.$old->getId().'"]')->text());
+        self::assertStringContainsString('osveženo pred 1 dnevom', $crawler->filter('[data-product-id="'.$yesterday->getId().'"]')->text());
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko']);
+        self::assertCount(0, $crawler->filter('[data-row-stale]'));
     }
 
     public function testLegalPages(): void

@@ -1,0 +1,86 @@
+{% set tabClass = 'px-4 min-h-11 text-sm font-medium text-gray-500 border-b-2 border-transparent aria-selected:text-red-700 aria-selected:border-red-600 hover:text-gray-900 focus-visible:outline-2 focus-visible:outline-red-600' %}
+{% set primaryClass = 'px-4 min-h-11 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600' %}
+{% set secondaryClass = 'px-4 min-h-11 text-sm font-medium text-gray-900 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600' %}
+<dialog id="scanner-dialog" aria-labelledby="scanner-title" class="panel-dialog scanner-dialog">
+	<div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-gray-200">
+		<div class="min-w-0">
+			<p class="text-[11px] font-semibold tracking-wide text-red-700">ISKANJE IZDELKA</p>
+			<h2 id="scanner-title" class="text-lg font-semibold text-gray-900">Skeniraj kodo</h2>
+			<p class="text-sm text-gray-500">Poiščite izdelek po črtni kodi.</p>
+		</div>
+		<button type="button" data-scanner-close aria-label="Zapri skener" class="inline-flex shrink-0 items-center justify-center w-11 h-11 -mr-2 text-xl text-gray-500 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600"><span aria-hidden="true">×</span></button>
+	</div>
+	<div class="px-5 py-4">
+		<div id="scanner-tabs" role="tablist" aria-label="Način iskanja po kodi" class="flex mb-4 border-b border-gray-200">
+			<button type="button" role="tab" id="scan-tab-camera" data-scan-tab="camera" aria-selected="true" aria-controls="scan-panel-camera" class="{{ tabClass }}">Kamera</button>
+			<button type="button" role="tab" id="scan-tab-manual" data-scan-tab="manual" aria-selected="false" tabindex="-1" aria-controls="scan-panel-manual" class="{{ tabClass }}">Ročni vnos</button>
+		</div>
+
+		<div id="scan-panel-camera" role="tabpanel" aria-labelledby="scan-tab-camera">
+			<div id="scan-camera-view">
+				<div class="relative">
+				<div id="scanner-camera" class="relative aspect-[4/3] bg-gray-900 rounded-lg overflow-hidden"></div>
+				<div aria-hidden="true" class="scan-frame pointer-events-none">
+					<span class="scan-corner scan-corner-tl"></span>
+					<span class="scan-corner scan-corner-tr"></span>
+					<span class="scan-corner scan-corner-bl"></span>
+					<span class="scan-corner scan-corner-br"></span>
+				</div>
+				</div>
+				<p id="scanner-status" class="mt-3 text-sm text-center text-gray-500">Zaganjam kamero…</p>
+				<p class="mt-1 text-sm font-medium text-center text-gray-900">Črtna koda naj bo v celoti v okvirju.</p>
+				<p class="text-xs text-center text-gray-500">Približajte kodo in telefon za trenutek držite pri miru.</p>
+			</div>
+			<div id="scan-denied" hidden class="py-8 text-center">
+				<span aria-hidden="true" class="scan-icon scan-icon-warn">!</span>
+				<h3 id="scan-denied-title" tabindex="-1" class="mt-3 text-base font-semibold text-gray-900">Kamera ni na voljo</h3>
+				<p class="mt-1 text-sm text-gray-500">Dovolite dostop do kamere v nastavitvah brskalnika ali vnesite kodo ročno.</p>
+				<div class="flex flex-wrap justify-center gap-2 mt-4">
+					<button type="button" id="scan-manual-switch" class="{{ primaryClass }}">Vnesi kodo ročno</button>
+					<button type="button" id="scan-camera-retry" class="{{ secondaryClass }}">Poskusi znova</button>
+				</div>
+			</div>
+		</div>
+
+		<div id="scan-panel-manual" role="tabpanel" aria-labelledby="scan-tab-manual" hidden>
+			<form id="scan-form" novalidate>
+				<label for="scan-code" class="block mb-1 text-sm font-medium text-gray-900">Črtna koda</label>
+				<input id="scan-code" name="code" type="text" inputmode="numeric" autocomplete="off" maxlength="20" aria-describedby="scan-code-help scan-code-error" class="block w-full h-[46px] px-3 text-sm text-gray-900 bg-white border border-gray-300 rounded-lg aria-invalid:border-red-600 focus:border-red-600 focus:ring-red-600">
+				<p id="scan-code-help" class="mt-1 text-xs text-gray-500">Podprti sta kodi EAN-8 in EAN-13.</p>
+				<p id="scan-code-error" role="alert" hidden class="mt-1 text-sm font-medium text-red-700"></p>
+				<button type="submit" id="scan-submit" class="{{ primaryClass }} mt-4">Preveri kodo</button>
+			</form>
+		</div>
+
+		<div id="scan-success" hidden class="py-6 text-center">
+			<span aria-hidden="true" class="scan-icon scan-icon-ok">✓</span>
+			<h3 id="scan-success-title" tabindex="-1" class="mt-3 text-base font-semibold text-gray-900">Koda prepoznana</h3>
+			<p id="scan-success-code" class="text-sm text-gray-500"></p>
+			<div class="p-3 mt-4 text-left border border-gray-200 rounded-xl">
+				<strong id="scan-card-title" class="block text-sm font-semibold text-gray-900 break-words"></strong>
+				<div class="flex items-baseline justify-between gap-3 mt-1">
+					<small id="scan-card-store" class="text-xs text-gray-500"></small>
+					<strong id="scan-card-price" class="text-lg font-bold text-gray-900"></strong>
+				</div>
+			</div>
+			<p id="scan-match-count" hidden class="mt-2 text-xs text-gray-500"></p>
+			<div class="flex flex-wrap justify-center gap-2 mt-4">
+				<button type="button" id="scan-show" class="{{ primaryClass }}">Prikaži izdelek</button>
+				<button type="button" data-scan-again class="{{ secondaryClass }}">Skeniraj drugo kodo</button>
+			</div>
+		</div>
+
+		<div id="scan-notfound" hidden class="py-6 text-center">
+			<span aria-hidden="true" class="scan-icon scan-icon-warn">?</span>
+			<h3 id="scan-notfound-title" tabindex="-1" class="mt-3 text-base font-semibold text-gray-900">Za to kodo ni zadetkov.</h3>
+			<p id="scan-notfound-code" class="text-sm text-gray-500"></p>
+			<p class="mt-2 text-sm text-gray-500">Poskusite znova ali poiščite izdelek po nazivu.</p>
+			<div class="flex flex-wrap justify-center gap-2 mt-4">
+				<button type="button" data-scan-again class="{{ primaryClass }}">Poskusi znova</button>
+				<button type="button" id="scan-search-name" class="{{ secondaryClass }}">Poišči po nazivu</button>
+			</div>
+		</div>
+
+		<div id="scan-live" role="status" aria-live="polite" class="sr-only"></div>
+	</div>
+</dialog>

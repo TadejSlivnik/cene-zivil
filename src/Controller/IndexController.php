@@ -4,10 +4,11 @@ namespace App\Controller;
 
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
+use App\Entity\ProductSort;
 use App\Entity\SearchTermCount;
+use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,18 +16,55 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class IndexController extends AbstractController
 {
-    private const MAX_PINS = 100;
     private const MAX_TERMS = 10;
     private const MAX_TERM_LENGTH = 100;
     private const MAX_SESSION_TERMS = 200;
 
     #[Route('/', name: 'index', methods: ['GET'], defaults: ['query' => ''])]
-    public function index(Request $request, EntityManagerInterface $em, RequestStack $requestStack)
+    public function index(Request $request, EntityManagerInterface $em, RequestStack $requestStack): Response
+    {
+        return $this->render('index.html.twig', [
+            'title' => 'Cene živil',
+            'metaTitle' => 'Cene živil v slovenskih trgovinah – primerjaj Mercator, Hofer, Lidl, Spar, Tuš, DM',
+            'metaDescription' => 'Primerjaj aktualne cene živil v trgovinah Mercator, Hofer, Lidl, Spar, Tuš in DM. Preglej akcije, popuste, cene na enoto in hitro poišči želene izdelke.',
+            'metaKeywords' => 'cene živil, primerjava cen, trgovine Slovenija, Mercator, Hofer, Lidl, Spar, Tuš, DM, akcije, popusti, prehrambeni izdelki, živila',
+            'canonical' => 'https://www.cene-zivil.si',
+        ] + $this->search($request, $em, $requestStack));
+    }
+
+    /**
+     * The results fragment: takes the same query as `/` (shared search()) and renders index/results.html.twig,
+     * which is `#results` plus a hidden `#result-counts` block with one `[data-count]` per key (`all`, each store,
+     * `discounted`) and the raw number in `data-value`. Sent with `X-Robots-Tag: noindex`.
+     *
+     * workspace.js and scanner.js parse it. workspace.js copies each count's text into the page verbatim,
+     * so that text must be formatted exactly as index.html.twig formats it.
+     */
+    #[Route('/rezultati', name: 'results', methods: ['GET'])]
+    public function results(Request $request, EntityManagerInterface $em, RequestStack $requestStack): Response
+    {
+        $response = $this->render('index/results.html.twig', $this->search($request, $em, $requestStack));
+        $response->headers->set('X-Robots-Tag', 'noindex');
+
+        return $response;
+    }
+
+    /**
+     * Reads the search request and returns the template variables shared by the page and the results fragment.
+     *
+     * @return array<string, mixed>
+     */
+    private function search(Request $request, EntityManagerInterface $em, RequestStack $requestStack): array
     {
         $query = $request->query->get('q', '');
         $discountedOnly = (bool) $request->query->get('d', '');
         // all() throws a 400 if "sources" is not an array; drop nested values
         $sources = array_values(array_filter($request->query->all('sources'), 'is_string'));
+        // Unknown stores are dropped, the rest keep Product::SOURCES order; every store selected means no filter.
+        $sources = array_values(array_intersect(array_keys(Product::SOURCES), $sources));
+        if (count($sources) === count(Product::SOURCES)) {
+            $sources = [];
+        }
 
         $terms = explode(' ', $query);
         $terms = array_map('trim', $terms);
@@ -41,6 +79,8 @@ class IndexController extends AbstractController
             $terms = [];
             $discountedOnly = true;
         }
+
+        $sort = ProductSort::tryFrom((string) $request->query->get('sort', '')) ?? ProductSort::defaultFor($discountedOnly);
 
         if ($terms) {
             if ($session = $requestStack->getSession()) {
@@ -60,27 +100,36 @@ class IndexController extends AbstractController
             }
         }
 
-        $pins = $this->getPinsValue($request);
+        $repo = $em->getRepository(Product::class);
+        $products = $repo->findByTerms($terms, $discountedOnly, $sources, $sort);
 
-        $products = $em->getRepository(Product::class)->findByTerms($terms, $discountedOnly, $sources, $terms ? $pins : []);
-        sort($terms);
+        $bySource = $repo->countBySource($terms);
+        $countKey = $discountedOnly ? 'discounted' : 'total';
+        $storeCounts = array_map(fn (array $c) => $c[$countKey], $bySource);
+        $allCount = array_sum($storeCounts);
+        $scope = array_flip($sources ?: array_keys(Product::SOURCES));
+        $matchCount = array_sum(array_intersect_key($storeCounts, $scope));
+        $discountedCount = array_sum(array_column(array_intersect_key($bySource, $scope), 'discounted'));
+        $limited = $matchCount > ProductRepository::RESULT_LIMIT;
+        $historyCounts = $repo->countPriceHistories(array_map(fn (Product $p) => $p->getId(), $products));
+        $filtersActive = [] !== $sources || ($discountedOnly && [] !== $terms);
 
-        $showSources = Product::SOURCES;
-
-        return $this->render('index.html.twig', [
-            'title' => 'Cene živil',
-            'metaTitle' => 'Cene živil v slovenskih trgovinah – primerjaj Mercator, Hofer, Lidl, Spar, Tuš, DM',
-            'metaDescription' => 'Primerjaj aktualne cene živil v trgovinah Mercator, Hofer, Lidl, Spar, Tuš in DM. Preglej akcije, popuste, cene na enoto in hitro poišči želene izdelke.',
-            'metaKeywords' => 'cene živil, primerjava cen, trgovine Slovenija, Mercator, Hofer, Lidl, Spar, Tuš, DM, akcije, popusti, prehrambeni izdelki, živila',
-            'canonical' => 'https://www.cene-zivil.si',
+        return [
             'products' => $products,
             'terms' => $terms,
             'query' => $query,
             'discountedOnly' => $discountedOnly,
-            'sources' => $showSources,
+            'sort' => $sort,
+            'sources' => Product::SOURCES,
             'selectedSources' => $sources,
-            'pins' => $pins,
-        ]);
+            'storeCounts' => $storeCounts,
+            'allCount' => $allCount,
+            'matchCount' => $matchCount,
+            'discountedCount' => $discountedCount,
+            'limited' => $limited,
+            'historyCounts' => $historyCounts,
+            'filtersActive' => $filtersActive,
+        ];
     }
 
     #[Route('/pravno-obvestilo', name: 'disclaimer', methods: ['GET'])]
@@ -101,47 +150,13 @@ class IndexController extends AbstractController
         ]);
     }
 
-    #[Route('/pin/{id}', name: 'pin', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function pin($id, Request $request)
-    {
-        $id = (int) $id;
-        $pins = $this->getPinsValue($request);
-
-        if (in_array($id, $pins, true)) {
-            $pins = array_values(array_diff($pins, [$id]));
-        } elseif (count($pins) < self::MAX_PINS) {
-            $pins[] = $id;
-        }
-
-        $response = new Response();
-        $response->headers->setCookie(new Cookie('zivila-pin', json_encode($pins), time() + 3600 * 24 * 30));
-
-        return $response;
-    }
-
     /**
-     * The cookie is client-controlled: only keep positive integer IDs, as a plain list.
+     * Price history as JSON: `{title, store, price, unitPrice, unit, records: [{date (ISO 8601), price, unitPrice}]}`,
+     * with every record, oldest first. Responds 404 `{error}` when the product does not exist or has no history.
      *
-     * @return int[]
+     * price-history.js computes the 30-day, 90-day, 1-year and all-time ranges in the browser.
      */
-    private function getPinsValue(Request $request): array
-    {
-        $pins = json_decode((string) $request->cookies->get('zivila-pin', ''), true);
-        if (!is_array($pins)) {
-            return [];
-        }
-
-        $ids = [];
-        foreach ($pins as $pin) {
-            if ((is_int($pin) || (is_string($pin) && ctype_digit($pin))) && (int) $pin > 0) {
-                $ids[] = (int) $pin;
-            }
-        }
-
-        return array_slice(array_values(array_unique($ids)), 0, self::MAX_PINS);
-    }
-
-    #[Route('/chart/{productId}', name: 'chart', methods: ['GET'])]
+    #[Route('/chart/{productId}', name: 'chart', requirements: ['productId' => '\d+'], methods: ['GET'])]
     public function chart($productId, EntityManagerInterface $em)
     {
         $product = $em->getRepository(Product::class)->find($productId);
@@ -154,36 +169,22 @@ class IndexController extends AbstractController
             return $this->json(['error' => 'No price history found for this product.'], 404);
         }
 
-        $data = [];
-        $dataFormatted = [];
-        $formatter = new \NumberFormatter('sl_SI', \NumberFormatter::CURRENCY);
-
+        $records = [];
         foreach ($productPrices as $priceHistory) {
-            // Store date-price pairs for time-based chart
-            $data[] = [
-                'x' => $priceHistory->getCreatedAt()->format('c'), // ISO 8601 format
-                'y' => $priceHistory->getPrice(),
-                'date' => $priceHistory->getCreatedAt()->format('d.m.Y'),
+            $records[] = [
+                'date' => $priceHistory->getCreatedAt()->format('c'),
+                'price' => (float) $priceHistory->getPrice(),
+                'unitPrice' => (float) $priceHistory->getUnitPrice(),
             ];
-
-            // Store formatted values for tooltips
-            $dataFormatted[] = $formatter->formatCurrency($priceHistory->getPrice(), 'EUR');
         }
 
-        // Fetch chart data based on ID
         return $this->json([
             'title' => $product->getTitle(),
-            'trgovina' => $product->getTrgovina(),
-            'datasets' => [
-                [
-                    'label' => 'Cena',
-                    'data' => $data,
-                    'stepped' => 'before',
-                    'formattedData' => $dataFormatted,
-                    'pointRadius' => 6,
-                    'pointHoverRadius' => 8,
-                ],
-            ],
+            'store' => $product->getTrgovina(),
+            'price' => (float) $product->getPrice(),
+            'unitPrice' => (float) $product->getUnitPrice(),
+            'unit' => $product->getUnit(),
+            'records' => $records,
         ]);
     }
 }
