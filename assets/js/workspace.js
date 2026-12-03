@@ -231,6 +231,11 @@ function initStickyShadow() {
     new IntersectionObserver(([entry]) => {
         tools.classList.toggle('is-stuck', !entry.isIntersecting && entry.boundingClientRect.top < 0);
     }).observe(sentinel);
+    // Scrolling to a focused element or the results heading stops below the sticky logo and tools, not under them.
+    new ResizeObserver(() => {
+        const offset = parseFloat(getComputedStyle(tools).top) + tools.offsetHeight + 8;
+        document.documentElement.style.scrollPaddingTop = `${offset}px`;
+    }).observe(tools);
 }
 
 export function initWorkspace() {
