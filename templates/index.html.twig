@@ -6,6 +6,11 @@
 {% set chipClass = 'group inline-flex items-center justify-center gap-1 min-h-11 px-3 text-sm font-medium text-gray-900 whitespace-nowrap bg-white border border-gray-200 rounded-full aria-pressed:bg-red-50 aria-pressed:border-red-300 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-red-600' %}
 {% set selectedCount = selectedSources|length %}
 
+{% block stylesheets %}
+	{{ parent() }}
+	<script type="application/ld+json">{{ {'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'Cene živil', 'url': 'https://www.cene-zivil.si/', 'inLanguage': 'sl'}|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }}</script>
+{% endblock %}
+
 {% block body %}
 	<div class="grid grow wide:grid-cols-[235px_minmax(0,1fr)]">
 		<aside class="max-wide:hidden sticky top-0 h-dvh overflow-y-auto bg-gray-50 border-r border-gray-200 px-6 py-7">

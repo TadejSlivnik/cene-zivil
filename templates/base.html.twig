@@ -7,7 +7,23 @@
         <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('images/favicon/favicon-32x32.png') }}">
         <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('images/favicon/favicon-16x16.png') }}">
         {% if canonical is defined %}
+            {% set shareTitle = metaTitle is defined ? metaTitle : title ~ ' | Cene živil' %}
+            {% set shareImage = 'https://www.cene-zivil.si' ~ asset('images/og-image.png') %}
             <link rel="canonical" href="{{ canonical }}">
+            <meta property="og:type" content="website">
+            <meta property="og:site_name" content="Cene živil">
+            <meta property="og:locale" content="sl_SI">
+            <meta property="og:url" content="{{ canonical }}">
+            <meta property="og:title" content="{{ shareTitle }}">
+            {% if metaDescription is defined %}<meta property="og:description" content="{{ metaDescription }}">{% endif %}
+            <meta property="og:image" content="{{ shareImage }}">
+            <meta property="og:image:width" content="1200">
+            <meta property="og:image:height" content="630">
+            <meta property="og:image:alt" content="Cene živil – primerjava cen živil v trgovinah Mercator, Hofer, Lidl, Spar, Tuš in dm">
+            <meta name="twitter:card" content="summary_large_image">
+            <meta name="twitter:title" content="{{ shareTitle }}">
+            {% if metaDescription is defined %}<meta name="twitter:description" content="{{ metaDescription }}">{% endif %}
+            <meta name="twitter:image" content="{{ shareImage }}">
         {% endif %}
         <meta name="theme-color" content="#ffffff">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
