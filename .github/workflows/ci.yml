@@ -38,7 +38,7 @@ jobs:
       DATABASE_URL: mysql://root:root@127.0.0.1:3306/app?serverVersion=mariadb-11.3.0&charset=utf8mb4
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -50,7 +50,7 @@ jobs:
       - name: Validate composer.json and composer.lock
         run: composer validate --strict --no-check-publish
 
-      - uses: ramsey/composer-install@v3
+      - uses: ramsey/composer-install@v4
 
       - name: Check for known vulnerabilities in PHP dependencies
         run: composer audit
@@ -67,7 +67,7 @@ jobs:
           composer phpstan -- --no-progress --error-format=github
 
       - name: Download built assets
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: public-build
           path: public/build
@@ -86,9 +86,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -102,7 +102,7 @@ jobs:
         run: npm run build
 
       - name: Upload built assets for the PHP job
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: public-build
           path: public/build/
