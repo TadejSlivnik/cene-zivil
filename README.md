@@ -63,13 +63,7 @@ A simple open-source web application for comparing grocery prices in Slovenia. B
 
 ### Tests and checks
 
-The tests need a MariaDB server (the production engine). One way to get one:
-
-```sh
-docker run -d --name cene-zivil-test-db -e MARIADB_ROOT_PASSWORD=root -p 127.0.0.1:3306:3306 mariadb:11.3
-```
-
-`.env.test` expects `root:root@127.0.0.1:3306`. If your server differs, put your own `DATABASE_URL` in `.env.test.local` (not committed). Then build the assets (the page tests render templates that read `public/build/entrypoints.json`) and create the test database once (`_test` is appended to the name):
+The tests need a MariaDB server (the production engine). `.env.test` expects `root:root@127.0.0.1:3306`. If your server differs, put your own `DATABASE_URL` in `.env.test.local` (not committed). Then build the assets (the page tests render templates that read `public/build/entrypoints.json`) and create the test database once (`_test` is appended to the name):
 
 ```sh
 npm run build

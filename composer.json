@@ -104,6 +104,7 @@
     "extra": {
         "symfony": {
             "allow-contrib": false,
+            "docker": false,
             "require": "7.4.*"
         }
     },
