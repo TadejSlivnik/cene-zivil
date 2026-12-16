@@ -1,7 +1,7 @@
 #!/bin/bash
 # Run by the push-to-deploy webhook on the netcup server, as `deploy`, inside this checkout at the
 # pushed commit (detached HEAD: never `git pull` here). PHP-FPM serves the checkout in place, so nothing
-# needs restarting except the Messenger worker (cene-zivil-messenger.service).
+# needs restarting except the Messenger worker (cene-zivil-scheduler.service).
 set -euo pipefail
 cd "$(dirname "$0")"
 
