@@ -6,7 +6,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     ignore:
       # Stay on the Symfony 7.4 LTS line (composer.json extra.symfony.require); upgrade majors by hand
       - dependency-name: symfony/*
@@ -24,7 +24,7 @@ updates:
     schedule:
       interval: weekly
       day: monday
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 0
     groups:
       build-tools:
         dependency-type: development
@@ -35,6 +35,7 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    open-pull-requests-limit: 0
     schedule:
       interval: weekly
       day: monday
