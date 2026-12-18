@@ -1,5 +1,7 @@
 // Search workspace: filters apply in place by swapping the server-rendered #results fragment.
 
+import { closeOnBackdropClick } from './dialog.js';
+
 let state = { q: '', sources: [], d: false, sort: null };
 let controller = null;
 
@@ -49,33 +51,23 @@ function render(s) {
     const none = s.sources.length === 0;
     const total = storeKeys().length;
 
-    document.querySelectorAll('[data-source-tile], [data-source-chip]').forEach((el) => {
-        const key = el.dataset.sourceTile ?? el.dataset.sourceChip;
-        const pressed = key === 'all' ? none : s.sources.includes(key);
-        el.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    document.querySelectorAll('[data-source-tile]').forEach((el) => {
+        el.setAttribute('aria-pressed', String(s.sources.includes(el.dataset.sourceTile)));
     });
     document.querySelectorAll('[data-source-tile-all]').forEach((el) => {
         el.setAttribute('aria-pressed', none ? 'true' : 'false');
     });
 
     document.querySelectorAll('[data-discount-toggle]').forEach((el) => {
-        el.setAttribute(el.getAttribute('role') === 'switch' ? 'aria-checked' : 'aria-pressed', s.d ? 'true' : 'false');
+        el.setAttribute('aria-checked', String(s.d));
     });
 
-    let mobileSummary = String(s.sources.length);
-    if (none) {
-        mobileSummary = 'Vse';
-    } else if (s.sources.length === 1) {
-        const name = document.querySelector(`[data-source-tile="${CSS.escape(s.sources[0])}"] > span:nth-child(2)`);
-        mobileSummary = name ? name.textContent.trim() : mobileSummary;
-    }
-    document.querySelectorAll('[data-store-summary]').forEach((el) => {
-        el.textContent = el.dataset.storeSummary === 'mobile' ? mobileSummary : (none ? 'Vse' : `${s.sources.length} / ${total}`);
-    });
+    document.querySelector('[data-store-summary]').textContent = none ? 'Vse' : `${s.sources.length} / ${total}`;
 
     const toggle = document.querySelector('[data-discount-toggle]');
     const hasTerms = toggle ? !toggle.disabled : false;
     const showReset = s.sources.length > 0 || (s.d && hasTerms);
+    document.querySelector('[data-filter-open]').toggleAttribute('data-active', showReset);
     document.querySelectorAll('[data-reset-filters]').forEach((el) => {
         if (!el.closest('#results')) {
             el.hidden = !showReset;
@@ -197,29 +189,48 @@ function toggleSource(key) {
     return normaliseSources(keys);
 }
 
-function initChipStrip() {
-    const wrapper = document.getElementById('store-chips');
-    const strip = wrapper?.querySelector('[data-chip-strip]');
-    if (!wrapper || !strip) {
-        return;
-    }
-    const next = wrapper.querySelector('[data-chip-next]');
-    const sync = () => {
-        const max = strip.scrollWidth - strip.clientWidth;
-        const before = strip.scrollLeft > 2;
-        const after = strip.scrollLeft < max - 2;
-        wrapper.classList.toggle('has-before', before);
-        wrapper.classList.toggle('has-after', after);
-        if (next) {
-            next.hidden = !after;
+function initFilterDialog() {
+    const dialog = document.getElementById('filter-dialog');
+    const form = dialog.querySelector('form');
+    const stores = [...form.querySelectorAll('[name="store"]')];
+    const all = form.querySelector('[data-all-stores]');
+    const discount = form.querySelector('[name="discount"]');
+
+    function selectStores(keys) {
+        for (const store of stores) {
+            store.checked = keys.includes(store.value);
         }
-    };
-    strip.addEventListener('scroll', sync, { passive: true });
-    new ResizeObserver(sync).observe(strip);
-    next?.addEventListener('click', () => {
-        strip.scrollBy({ left: strip.clientWidth * 0.65, behavior: prefersReducedMotion() ? 'instant' : 'smooth' });
+        all.setAttribute('aria-pressed', String(keys.length === 0));
+    }
+
+    document.querySelector('[data-filter-open]').addEventListener('click', () => {
+        selectStores(state.sources);
+        if (discount) {
+            discount.checked = state.d;
+        }
+        dialog.showModal();
     });
-    sync();
+
+    const selectedStores = () => normaliseSources(new FormData(form).getAll('store'));
+    all.addEventListener('click', () => selectStores([]));
+    form.addEventListener('change', () => selectStores(selectedStores()));
+    form.addEventListener('reset', () => selectStores([]));
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const sources = selectedStores();
+        const d = discount?.checked ?? false;
+        dialog.close();
+        if (d !== state.d || sources.join() !== state.sources.join()) {
+            update({ ...state, sources, d });
+        }
+    });
+    dialog.querySelector('[data-filter-close]').addEventListener('click', () => dialog.close());
+    closeOnBackdropClick(dialog);
+    window.matchMedia('(min-width: 651px)').addEventListener('change', (event) => {
+        if (event.matches) {
+            dialog.close();
+        }
+    });
 }
 
 function initStickyShadow() {
@@ -231,7 +242,7 @@ function initStickyShadow() {
     new IntersectionObserver(([entry]) => {
         tools.classList.toggle('is-stuck', !entry.isIntersecting && entry.boundingClientRect.top < 0);
     }).observe(sentinel);
-    // Scrolling to a focused element or the results heading stops below the sticky logo and tools, not under them.
+    // Scrolling to a focused element or the results heading stops below the sticky tools, not under them.
     new ResizeObserver(() => {
         const offset = parseFloat(getComputedStyle(tools).top) + tools.offsetHeight + 8;
         document.documentElement.style.scrollPaddingTop = `${offset}px`;
@@ -243,27 +254,20 @@ export function initWorkspace() {
         return;
     }
 
+    const query = document.querySelector('[data-compact-search] #q');
+    query?.addEventListener('input', () => {
+        // Keep the submit button visible while the input differs from the displayed results.
+        query.form.toggleAttribute('data-compact-search', query.value === query.defaultValue);
+    });
+
     state = parseState();
     render(state);
-    initChipStrip();
+    initFilterDialog();
     initStickyShadow();
 
     document.addEventListener('click', (event) => {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) {
-            return;
-        }
-
-        const chipsToggle = target.closest('[data-store-chips-toggle]');
-        if (chipsToggle) {
-            const panel = document.getElementById('store-chips');
-            if (panel) {
-                panel.hidden = !panel.hidden;
-                chipsToggle.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
-                if (!panel.hidden) {
-                    panel.querySelector('[data-chip-strip]')?.dispatchEvent(new Event('scroll'));
-                }
-            }
             return;
         }
 
@@ -275,14 +279,14 @@ export function initWorkspace() {
             return;
         }
 
-        if (target.closest('[data-source-tile-all], [data-source-chip="all"]')) {
+        if (target.closest('[data-source-tile-all]')) {
             update({ ...state, sources: [] });
             return;
         }
 
-        const store = target.closest('[data-source-tile], [data-source-chip]');
+        const store = target.closest('[data-source-tile]');
         if (store) {
-            update({ ...state, sources: toggleSource(store.dataset.sourceTile ?? store.dataset.sourceChip) });
+            update({ ...state, sources: toggleSource(store.dataset.sourceTile) });
             return;
         }
 

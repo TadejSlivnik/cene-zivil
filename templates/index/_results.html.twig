@@ -1,20 +1,26 @@
 {% import 'index/_macros.html.twig' as m %}
 <section id="results" data-sort-active="{{ sort.value }}" aria-labelledby="results-heading">
-	<div class="flex items-end justify-between gap-3 mb-3">
+	<div class="flex items-center wide:items-end justify-between gap-3 py-1.5 wide:py-0 wide:mb-3">
 		<div>
-			<h2 id="results-heading" tabindex="-1" class="text-lg font-semibold text-gray-900">
+			<h2 id="results-heading" tabindex="-1" class="text-lg font-semibold text-gray-900 {{ terms ? 'max-wide:sr-only' : 'max-wide:text-base' }}">
 				{%- if terms %}»{{ terms|join(' ') }}«{% else %}Najbolj znižani izdelki{% endif -%}
 			</h2>
 			<p class="text-sm text-gray-500">
 				{%- if limited -%}
-					Prvih {{ constant('App\\Repository\\ProductRepository::RESULT_LIMIT') }} zadetkov · za ožji izbor dopolnite iskanje
+					Prvih {{ constant('App\\Repository\\ProductRepository::RESULT_LIMIT') }} zadetkov<span class="max-wide:sr-only"> · za ožji izbor dopolnite iskanje</span>
 				{%- else -%}
 					{{ m.izdelki(matchCount) }}
 				{%- endif -%}
 			</p>
+			{% if filtersActive %}
+				<p data-active-filters class="wide:hidden text-xs font-medium text-red-700">
+					{{ selectedSources|map(key => sources[key])|join(', ') }}
+					{% if terms and discountedOnly %}{{ selectedSources ? ' · ' }}Samo znižani{% endif %}
+				</p>
+			{% endif %}
 		</div>
 		{% if products %}
-			<button type="button" data-sort-trigger aria-haspopup="dialog" aria-controls="sort-dialog" aria-label="Razvrščanje: {{ sort.description }}" class="inline-flex items-center gap-1.5 px-3 min-h-11 text-sm font-medium text-gray-900 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600">
+			<button type="button" data-sort-trigger aria-haspopup="dialog" aria-controls="sort-dialog" aria-label="Razvrščanje: {{ sort.description }}" class="inline-flex items-center gap-1.5 px-2 wide:px-3 min-h-11 max-wide:shrink-0 text-sm font-medium text-gray-900 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600">
 				{{ sort.label }}
 				<svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
 			</button>
