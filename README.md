@@ -17,7 +17,7 @@ A simple open-source web application for comparing grocery prices in Slovenia. B
 - **Backend:** PHP, Symfony 7.4 LTS, Doctrine ORM 3
 - **Frontend:** JavaScript (ES6), Chart.js, Flowbite, Tailwind CSS
 - **Build Tools:** Webpack Encore, PostCSS
-- **Database:** MySQL (configurable)
+- **Database:** MariaDB 11.3
 
 ## Getting Started
 
@@ -63,7 +63,7 @@ A simple open-source web application for comparing grocery prices in Slovenia. B
 
 ### Tests and checks
 
-The tests need a MariaDB server (the production engine). `.env.test` expects `root:root@127.0.0.1:3306`. If your server differs, put your own `DATABASE_URL` in `.env.test.local` (not committed). Then build the assets (the page tests render templates that read `public/build/entrypoints.json`) and create the test database once (`_test` is appended to the name):
+The tests need a MariaDB server (the production engine). `.env.test` expects `dev:dev@127.0.0.1:3306`. If your server differs, put your own `DATABASE_URL` in `.env.test.local` (not committed). Then build the assets (the page tests render templates that read `public/build/entrypoints.json`) and create the test database once (`_test` is appended to the name):
 
 ```sh
 npm run build
