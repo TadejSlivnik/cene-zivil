@@ -1,4 +1,4 @@
-# Runs the Symfony Scheduler (src/Scheduler/Schedule.php), which replaced the production crontab, and the queued
+# Runs the Symfony Scheduler (src/Scheduler/Schedule.php), which holds the production schedule, and the queued
 # sync batches it starts (async transport, src/Sync). Scheduled messages are taken before queued ones.
 #
 # Install:
