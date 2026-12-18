@@ -6,7 +6,3 @@
 {% macro dni(n) -%}
     {{ n }} {{ n % 100 == 1 ? 'dnevom' : (n % 100 == 2 ? 'dnevoma' : 'dnevi') }}
 {%- endmacro %}
-
-{% macro unitHeading(unit) -%}
-    {{ {'l': 'Na liter · €/l', 'kg': 'Na kilogram · €/kg', 'kos': 'Na kos · €/kos', 'm': 'Na meter · €/m'}[unit] ?? ('Na enoto · €/' ~ unit) }}
-{%- endmacro %}

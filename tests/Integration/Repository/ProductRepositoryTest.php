@@ -40,8 +40,8 @@ final class ProductRepositoryTest extends KernelTestCase
         yield 'price ascending' => [ProductSort::PriceAsc, 'DBACE'];
         yield 'price descending' => [ProductSort::PriceDesc, 'ECABD'];
         yield 'discount descending' => [ProductSort::DiscountDesc, 'BCEAD'];
-        yield 'unit price ascending' => [ProductSort::UnitAsc, 'CABDE'];
-        yield 'unit price descending' => [ProductSort::UnitDesc, 'ACBDE'];
+        yield 'unit price ascending, units mixed' => [ProductSort::UnitAsc, 'DCEAB'];
+        yield 'unit price descending, units mixed' => [ProductSort::UnitDesc, 'BAECD'];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('sortProvider')]
@@ -57,7 +57,7 @@ final class ProductRepositoryTest extends KernelTestCase
 
     public function testSearchDefaultsToUnitPriceOrder(): void
     {
-        self::assertSame($this->ids('CABDE'), $this->ids(null, $this->repository()->findByTerms(['sorttest'])));
+        self::assertSame($this->ids('DCEAB'), $this->ids(null, $this->repository()->findByTerms(['sorttest'])));
     }
 
     /**
@@ -108,19 +108,6 @@ final class ProductRepositoryTest extends KernelTestCase
 
         self::assertSame([$both->getId(), $one->getId()], $this->ids(null, $found));
         self::assertSame([$one->getId() => true], $this->repository()->partialMatchIds(['zlsveze', 'zlmleko'], $this->ids(null, $found)));
-    }
-
-    public function testUnitSortStartsWithTheUnitThatHasMostWholeWordMatches(): void
-    {
-        $chocolate = $this->createProduct(['title' => 'Čokoladna zljajca', 'unit' => 'kg', 'unitPrice' => 0.01]);
-        $dye = $this->createProduct(['title' => 'Barva za zljajcanje', 'unit' => 'l', 'unitPrice' => 0.01]);
-        $eggs = $this->createProduct(['title' => 'Zljajca M, 10/1', 'unit' => 'kos', 'unitPrice' => 0.30]);
-        $moreEggs = $this->createProduct(['title' => 'Zljajca L, 10/1', 'unit' => 'kos', 'unitPrice' => 0.20]);
-
-        $found = $this->repository()->findByTerms(['zljajca'], false, [], ProductSort::UnitAsc);
-
-        // kos has two whole-word matches and kg one; the partial "zljajcanje" (l) comes last.
-        self::assertSame($this->ids(null, [$moreEggs, $eggs, $chocolate, $dye]), $this->ids(null, $found));
     }
 
     public function testWholeWordPatternEscapesTheTerm(): void

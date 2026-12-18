@@ -340,15 +340,15 @@ final class IndexControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-history-id="'.$this->milkSpar->getId().'"]');
     }
 
-    public function testUnitSortGroupsUnits(): void
+    public function testUnitSortIsOneListWithoutUnitHeadings(): void
     {
-        $this->createProduct(['title' => 'Sok 1 l', 'unit' => 'l', 'unitPrice' => 1.5]);
-        $this->createProduct(['title' => 'Sok 1 kg', 'unit' => 'kg', 'unitPrice' => 2.5]);
+        $litre = $this->createProduct(['title' => 'Sok 1 l', 'unit' => 'l', 'unitPrice' => 1.5]);
+        $kilo = $this->createProduct(['title' => 'Sok 1 kg', 'unit' => 'kg', 'unitPrice' => 1.2]);
 
         $crawler = $this->client->request('GET', '/', ['q' => 'sok', 'sort' => 'unit-asc']);
 
-        $headings = $crawler->filter('#results h3')->each(fn ($h) => trim($h->text()));
-        self::assertSame(['Na liter · €/l', 'Na kilogram · €/kg'], $headings);
+        self::assertSame([$kilo->getId(), $litre->getId()], $this->listedProductIds());
+        self::assertCount(0, $crawler->filter('#results h3'));
     }
 
     public function testSearchListsUnitPriceFirst(): void
@@ -372,7 +372,7 @@ final class IndexControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/', ['q' => 'jogurt']);
 
         self::assertSame([$yogurt->getId(), $drink->getId()], $this->listedProductIds());
-        self::assertSame(['Na liter · €/l', 'Drugi zadetki', 'Na liter · €/l'], $crawler->filter('#results h3')->each(fn ($h) => trim($h->text())));
+        self::assertSame(['Drugi zadetki'], $crawler->filter('#results h3')->each(fn ($h) => trim($h->text())));
         self::assertSelectorTextContains('#results', 'Pri teh izdelkih je »jogurt« le del daljše besede.');
     }
 

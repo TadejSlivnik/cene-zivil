@@ -35,7 +35,7 @@
 
 	{% if products %}
 		{# The price the list is sorted by comes first and largest. #}
-		{% set unitFirst = sort.isUnitGrouped %}
+		{% set unitFirst = sort.isByUnitPrice %}
 		<div class="@container bg-white border border-gray-200 rounded-xl{{ unitFirst ? ' unit-first' }}">
 			<div aria-hidden="true" class="hidden @min-[640px]:grid {{ unitFirst ? 'grid-cols-[minmax(0,1fr)_130px_120px_52px]' : 'grid-cols-[minmax(0,1fr)_120px_130px_52px]' }} gap-x-[18px] px-5 py-2 text-[11px] font-medium text-gray-500 uppercase tracking-wide border-b border-gray-200">
 				<span>Izdelek / trgovina</span>
@@ -48,12 +48,10 @@
 				{% endif %}
 				<span></span>
 			</div>
-			{% set previousUnit = null %}
 			{% set partialShown = false %}
 			{% for product in products %}
 				{% if not partialShown and partialIds[product.id] is defined %}
 					{% set partialShown = true %}
-					{% set previousUnit = null %}
 					{% if not loop.first %}
 						<div class="px-4 @min-[640px]:px-5 pt-6 pb-3 border-b border-gray-200">
 							<h3 class="text-sm font-semibold text-gray-900">Drugi zadetki</h3>
@@ -67,15 +65,11 @@
 						</div>
 					{% endif %}
 				{% endif %}
-				{% if sort.isUnitGrouped and product.unit != previousUnit %}
-					<h3 class="px-4 @min-[640px]:px-5 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wide bg-gray-50 border-b border-gray-200{{ loop.first ? ' rounded-t-xl' : '' }}">{{ m.unitHeading(product.unit) }}</h3>
-				{% endif %}
-				{% set previousUnit = product.unit %}
 				{% set daysAgo = product.updatedToday ? 0 : ((("now"|date("U") - product.priceUpdatedAt|date("U")) / 86400)|round) %}
 				{% set price = product.price|format_currency('EUR', {decimal_always_shown:true}, 'sl') %}
 				{% set regularPrice = product.regularPrice|format_currency('EUR', {decimal_always_shown:true}, 'sl') %}
 				{% set discounted = regularPrice != price %}
-				<article data-product-id="{{ product.id }}" class="product-row border-b border-gray-200 last:border-b-0 last:rounded-b-xl{{ loop.first and not sort.isUnitGrouped ? ' rounded-t-xl' : '' }}">
+				<article data-product-id="{{ product.id }}" class="product-row border-b border-gray-200 last:border-b-0 last:rounded-b-xl{{ loop.first ? ' rounded-t-xl' : '' }}">
 					<div class="row-title">
 						<strong data-row-title class="text-sm font-semibold text-gray-900">
 							{%- if product.url starts with 'https://' or product.url starts with 'http://' -%}

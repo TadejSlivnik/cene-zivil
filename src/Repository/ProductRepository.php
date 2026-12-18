@@ -33,7 +33,7 @@ class ProductRepository extends EntityRepository
                 ->addOrderBy('matchTier', 'ASC');
         }
 
-        $this->applySort($qb, $sort, $sort->isUnitGrouped() ? $this->unitOrder($terms, $discountedOnly, $sources) : []);
+        $this->applySort($qb, $sort);
 
         return $qb->getQuery()->getResult();
     }
@@ -97,31 +97,6 @@ class ProductRepository extends EntityRepository
         }
 
         return 'CASE WHEN '.implode(' AND ', $conditions).' THEN 0 ELSE 1 END';
-    }
-
-    /**
-     * Units in the order the unit-price sort lists them: the unit with the most whole-word matches first, so a
-     * search for "jajca" starts with eggs per piece. Ties keep l, kg, kos, then the rest by name.
-     *
-     * @return list<string>
-     */
-    private function unitOrder(array $terms, bool $discountedOnly, array $sources): array
-    {
-        $qb = $this->createQueryBuilder('p')
-            ->select('p.unit AS unit', 'COUNT(p.id) AS total')
-            ->andWhere('p.unit IS NOT NULL')
-            ->groupBy('p.unit');
-
-        $this->applyFilters($qb, $discountedOnly, $sources);
-        $this->applyTerms($qb, $terms);
-        $qb->addSelect($terms ? 'SUM(CASE WHEN '.$this->matchTier($qb, $terms).' = 0 THEN 1 ELSE 0 END) AS whole' : 'COUNT(p.id) AS whole');
-
-        $rank = ['l' => 0, 'kg' => 1, 'kos' => 2];
-        $rows = $qb->getQuery()->getArrayResult();
-        usort($rows, fn (array $a, array $b) => [(int) $b['whole'], (int) $b['total'], $rank[$a['unit']] ?? 3, $a['unit']]
-            <=> [(int) $a['whole'], (int) $a['total'], $rank[$b['unit']] ?? 3, $b['unit']]);
-
-        return array_column($rows, 'unit');
     }
 
     private function applyFilters(QueryBuilder $qb, bool $discountedOnly, array $sources): void
@@ -200,31 +175,17 @@ class ProductRepository extends EntityRepository
         return $counts;
     }
 
-    /**
-     * @param list<string> $units unit-price sorts list the units in this order (see unitOrder())
-     */
-    private function applySort(QueryBuilder $qb, ProductSort $sort, array $units = []): void
+    private function applySort(QueryBuilder $qb, ProductSort $sort): void
     {
-        if ($sort->isUnitGrouped()) {
-            $cases = '';
-            foreach ($units as $i => $unit) {
-                $cases .= " WHEN p.unit = :unit$i THEN $i";
-                $qb->setParameter("unit$i", $unit);
-            }
-            if ($cases) {
-                $qb->addSelect('CASE'.$cases.' ELSE '.count($units).' END AS HIDDEN unitGroup')->addOrderBy('unitGroup', 'ASC');
-            }
-            $qb->addOrderBy('p.unit', 'ASC')
-                ->addOrderBy('p.unitPrice', ProductSort::UnitAsc === $sort ? 'ASC' : 'DESC')
-                ->addOrderBy('p.price', 'ASC');
-        } else {
-            match ($sort) {
-                ProductSort::PriceAsc => $qb->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
-                ProductSort::PriceDesc => $qb->addOrderBy('p.price', 'DESC')->addOrderBy('p.unitPrice', 'ASC'),
-                default => $qb->addOrderBy('p.discount', 'DESC')->addOrderBy('p.regularPrice', 'DESC')
-                    ->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
-            };
-        }
+        match ($sort) {
+            ProductSort::PriceAsc => $qb->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
+            ProductSort::PriceDesc => $qb->addOrderBy('p.price', 'DESC')->addOrderBy('p.unitPrice', 'ASC'),
+            // One list across units: €/l, €/kg and €/kos rows are ordered by their number alone.
+            ProductSort::UnitAsc => $qb->addOrderBy('p.unitPrice', 'ASC')->addOrderBy('p.price', 'ASC'),
+            ProductSort::UnitDesc => $qb->addOrderBy('p.unitPrice', 'DESC')->addOrderBy('p.price', 'ASC'),
+            ProductSort::DiscountDesc => $qb->addOrderBy('p.discount', 'DESC')->addOrderBy('p.regularPrice', 'DESC')
+                ->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
+        };
 
         $qb->addOrderBy('p.id', 'ASC');
     }

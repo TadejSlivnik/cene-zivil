@@ -16,8 +16,8 @@ enum ProductSort: string
         return $discountedOnly ? self::DiscountDesc : self::UnitAsc;
     }
 
-    /** Unit price orders list products of the same unit together. */
-    public function isUnitGrouped(): bool
+    /** The list shows the unit price first, as the sort key. */
+    public function isByUnitPrice(): bool
     {
         return self::UnitAsc === $this || self::UnitDesc === $this;
     }
@@ -53,7 +53,7 @@ enum ProductSort: string
             self::PriceAsc => 'Cena izdelka · naraščajoče',
             self::PriceDesc => 'Cena izdelka · padajoče',
             self::DiscountDesc => 'Popust v odstotkih',
-            self::UnitAsc, self::UnitDesc => 'Enake merske enote so združene',
+            self::UnitAsc, self::UnitDesc => 'Cena na liter, kilogram ali kos',
         };
     }
 
@@ -64,8 +64,8 @@ enum ProductSort: string
             self::PriceAsc => 'najnižja cena izdelka najprej',
             self::PriceDesc => 'najvišja cena izdelka najprej',
             self::DiscountDesc => 'največji popust najprej',
-            self::UnitAsc => 'najnižja cena na enoto, merske enote ločeno',
-            self::UnitDesc => 'najvišja cena na enoto, merske enote ločeno',
+            self::UnitAsc => 'najnižja cena na enoto najprej',
+            self::UnitDesc => 'najvišja cena na enoto najprej',
         };
     }
 }
