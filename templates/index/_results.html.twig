@@ -1,5 +1,11 @@
 {% import 'index/_macros.html.twig' as m %}
-<section id="results" data-sort-active="{{ sort.value }}" aria-labelledby="results-heading">
+<section id="results" data-sort-active="{{ sort.value }}" aria-labelledby="results-heading" class="wide:pt-6">
+	{% if queryTooShort %}
+		<p id="query-hint" data-results-notice class="flex items-start gap-2.5 mt-3 mb-3 wide:mt-0 wide:mb-5 px-4 py-3 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg">
+			<svg class="shrink-0 size-5 text-gray-500" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>
+			<span><strong class="font-semibold text-gray-900">Vpišite vsaj {{ constant('App\\Controller\\IndexController::MIN_QUERY_LENGTH') }} znake.</strong> Do takrat so prikazani najbolj znižani izdelki.</span>
+		</p>
+	{% endif %}
 	<div class="flex items-center wide:items-end justify-between gap-3 py-1.5 wide:py-0 wide:mb-3">
 		<div>
 			<h2 id="results-heading" tabindex="-1" class="text-lg font-semibold text-gray-900 {{ terms ? 'max-wide:sr-only' : 'max-wide:text-base' }}">
@@ -20,7 +26,7 @@
 			{% endif %}
 		</div>
 		{% if products %}
-			<button type="button" data-sort-trigger aria-haspopup="dialog" aria-controls="sort-dialog" aria-label="Razvrščanje: {{ sort.description }}" class="inline-flex items-center gap-1.5 px-2 wide:px-3 min-h-11 max-wide:shrink-0 text-sm font-medium text-gray-900 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600">
+			<button type="button" data-sort-trigger aria-haspopup="dialog" aria-controls="sort-dialog" aria-label="Razvrščanje: {{ sort.description }}" class="inline-flex items-center gap-1.5 px-2 wide:px-3 min-h-11 shrink-0 whitespace-nowrap text-sm font-medium text-gray-900 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600">
 				{{ sort.label }}
 				<svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6"/></svg>
 			</button>
@@ -28,17 +34,41 @@
 	</div>
 
 	{% if products %}
-		<div class="bg-white border border-gray-200 rounded-xl">
-			<div aria-hidden="true" class="max-wide:hidden grid grid-cols-[minmax(0,1fr)_120px_130px_52px] gap-x-[18px] px-5 py-2 text-[11px] font-medium text-gray-500 uppercase tracking-wide border-b border-gray-200">
+		{# The price the list is sorted by comes first and largest. #}
+		{% set unitFirst = sort.isUnitGrouped %}
+		<div class="@container bg-white border border-gray-200 rounded-xl{{ unitFirst ? ' unit-first' }}">
+			<div aria-hidden="true" class="hidden @min-[640px]:grid {{ unitFirst ? 'grid-cols-[minmax(0,1fr)_130px_120px_52px]' : 'grid-cols-[minmax(0,1fr)_120px_130px_52px]' }} gap-x-[18px] px-5 py-2 text-[11px] font-medium text-gray-500 uppercase tracking-wide border-b border-gray-200">
 				<span>Izdelek / trgovina</span>
-				<span>Cena izdelka</span>
-				<span>Cena na enoto</span>
+				{% if unitFirst %}
+					<span>Cena na enoto</span>
+					<span>Cena izdelka</span>
+				{% else %}
+					<span>Cena izdelka</span>
+					<span>Cena na enoto</span>
+				{% endif %}
 				<span></span>
 			</div>
 			{% set previousUnit = null %}
+			{% set partialShown = false %}
 			{% for product in products %}
+				{% if not partialShown and partialIds[product.id] is defined %}
+					{% set partialShown = true %}
+					{% set previousUnit = null %}
+					{% if not loop.first %}
+						<div class="px-4 @min-[640px]:px-5 pt-6 pb-3 border-b border-gray-200">
+							<h3 class="text-sm font-semibold text-gray-900">Drugi zadetki</h3>
+							<p class="mt-0.5 text-xs text-gray-500">
+								{%- if terms|length > 1 -%}
+									Pri teh izdelkih je vsaj ena od iskanih besed le del daljše besede.
+								{%- else -%}
+									Pri teh izdelkih je »{{ terms|first }}« le del daljše besede.
+								{%- endif -%}
+							</p>
+						</div>
+					{% endif %}
+				{% endif %}
 				{% if sort.isUnitGrouped and product.unit != previousUnit %}
-					<h3 class="px-5 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wide bg-gray-50 border-b border-gray-200{{ loop.first ? ' rounded-t-xl' : '' }}">{{ m.unitHeading(product.unit) }}</h3>
+					<h3 class="px-4 @min-[640px]:px-5 py-1.5 text-[11px] font-semibold text-gray-500 uppercase tracking-wide bg-gray-50 border-b border-gray-200{{ loop.first ? ' rounded-t-xl' : '' }}">{{ m.unitHeading(product.unit) }}</h3>
 				{% endif %}
 				{% set previousUnit = product.unit %}
 				{% set daysAgo = product.updatedToday ? 0 : ((("now"|date("U") - product.priceUpdatedAt|date("U")) / 86400)|round) %}
@@ -71,13 +101,18 @@
 							</button>
 						{% endif %}
 					</div>
+					{% set unitPrice = product.unitPrice|format_currency('EUR', {decimal_always_shown:true}, 'sl') %}
 					<div data-row-price class="row-price">
 						{% if discounted %}
 							<s class="block text-[11px] text-gray-500"><span class="sr-only">Prejšnja cena </span>{{ regularPrice }}</s>
 						{% endif %}
-						<strong class="text-xl wide:text-[21px] font-bold {{ discounted ? 'text-red-600' : 'text-gray-900' }}">{{ price }}</strong>
+						<strong class="{{ unitFirst ? 'text-sm font-semibold' : 'text-xl wide:text-[21px] font-bold' }} {{ discounted ? 'text-red-600' : 'text-gray-900' }}">{{ price }}</strong>
 					</div>
-					<div class="row-unit text-sm text-gray-900">{{ product.unitPrice|format_currency('EUR', {decimal_always_shown:true}, 'sl') }} <span class="text-gray-500">/ {{ product.unit }}</span></div>
+					{% if unitFirst %}
+						<div class="row-unit"><strong class="text-xl wide:text-[21px] font-bold {{ discounted ? 'text-red-600' : 'text-gray-900' }}">{{ unitPrice }}</strong> <span class="text-sm text-gray-500">/ {{ product.unit }}</span></div>
+					{% else %}
+						<div class="row-unit text-sm text-gray-900">{{ unitPrice }} <span class="text-gray-500">/ {{ product.unit }}</span></div>
+					{% endif %}
 				</article>
 			{% endfor %}
 		</div>

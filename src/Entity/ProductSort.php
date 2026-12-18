@@ -10,9 +10,10 @@ enum ProductSort: string
     case UnitAsc = 'unit-asc';
     case UnitDesc = 'unit-desc';
 
+    /** A search compares by unit price, so a small pack doesn't outrank a cheaper large one; deals by discount. */
     public static function defaultFor(bool $discountedOnly): self
     {
-        return $discountedOnly ? self::DiscountDesc : self::PriceAsc;
+        return $discountedOnly ? self::DiscountDesc : self::UnitAsc;
     }
 
     /** Unit price orders list products of the same unit together. */

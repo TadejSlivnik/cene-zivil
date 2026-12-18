@@ -19,6 +19,9 @@ doctrine:
                 is_bundle: false
                 dir: '%kernel.project_dir%/src/Entity'
                 prefix: 'App\Entity'
+        dql:
+            numeric_functions:
+                REGEXP: App\Doctrine\Regexp
 
 when@test:
     doctrine:

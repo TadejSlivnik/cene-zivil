@@ -351,6 +351,79 @@ final class IndexControllerTest extends WebTestCase
         self::assertSame(['Na liter · €/l', 'Na kilogram · €/kg'], $headings);
     }
 
+    public function testSearchListsUnitPriceFirst(): void
+    {
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko']);
+
+        self::assertCount(1, $crawler->filter('#results .unit-first'));
+        // The formatted price has a no-break space before €.
+        self::assertSame('1,00 €', preg_replace('/\s/u', ' ', $crawler->filter('[data-product-id="'.$this->milkDiscounted->getId().'"] .row-unit strong')->text()));
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko', 'sort' => 'price-asc']);
+
+        self::assertCount(0, $crawler->filter('#results .unit-first'));
+    }
+
+    public function testPartialMatchesFollowUnderTheirOwnHeading(): void
+    {
+        $drink = $this->createProduct(['title' => 'Napitek z jogurtom', 'unit' => 'l', 'unitPrice' => 0.50]);
+        $yogurt = $this->createProduct(['title' => 'Jogurt navadni 1 l', 'unit' => 'l', 'unitPrice' => 1.80]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'jogurt']);
+
+        self::assertSame([$yogurt->getId(), $drink->getId()], $this->listedProductIds());
+        self::assertSame(['Na liter · €/l', 'Drugi zadetki', 'Na liter · €/l'], $crawler->filter('#results h3')->each(fn ($h) => trim($h->text())));
+        self::assertSelectorTextContains('#results', 'Pri teh izdelkih je »jogurt« le del daljše besede.');
+    }
+
+    public function testNoPartialHeadingWhenEveryMatchIsPartial(): void
+    {
+        $this->createProduct(['title' => 'Napitek z jogurtom']);
+
+        $this->client->request('GET', '/', ['q' => 'jogur']);
+
+        self::assertCount(1, $this->listedProductIds());
+        self::assertSelectorTextNotContains('#results', 'Drugi zadetki');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function tooShortQueryProvider(): iterable
+    {
+        yield 'two letters' => ['jo'];
+        yield 'two letters with diacritics' => ['čž'];
+        yield 'two one-letter words' => ['a b'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('tooShortQueryProvider')]
+    public function testTooShortQueryExplainsTheDealsList(string $query): void
+    {
+        $crawler = $this->client->request('GET', '/', ['q' => $query]);
+
+        self::assertSelectorTextContains('#query-hint', 'Vpišite vsaj 3 znake.');
+        self::assertSame('query-hint', $crawler->filter('#q')->attr('aria-describedby'));
+        self::assertSelectorTextContains('#results-heading', 'Najbolj znižani izdelki');
+        self::assertSame([$this->bread->getId(), $this->milkDiscounted->getId()], $this->listedProductIds());
+
+        $this->client->request('GET', '/rezultati', ['q' => $query]);
+
+        self::assertSelectorTextContains('#query-hint', 'Vpišite vsaj 3 znake.');
+    }
+
+    public function testNoHintWithoutQueryOrWithThreeCharacters(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+
+        self::assertSelectorNotExists('#query-hint');
+        self::assertNull($crawler->filter('#q')->attr('aria-describedby'));
+
+        $this->client->request('GET', '/', ['q' => 'mle']);
+
+        self::assertSelectorNotExists('#query-hint');
+        self::assertSelectorTextContains('#results-heading', '»mle«');
+    }
+
     public function testEmptyStateOffersResetOnlyWithFilters(): void
     {
         $this->client->request('GET', '/', ['q' => 'nicnetakega']);

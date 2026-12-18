@@ -55,6 +55,79 @@ final class ProductRepositoryTest extends KernelTestCase
         self::assertSame($this->ids('BC'), $this->ids(null, $this->repository()->findByTerms(['sorttest'], true)));
     }
 
+    public function testSearchDefaultsToUnitPriceOrder(): void
+    {
+        self::assertSame($this->ids('CABDE'), $this->ids(null, $this->repository()->findByTerms(['sorttest'])));
+    }
+
+    /**
+     * @return iterable<string, array{ProductSort}>
+     */
+    public static function everySortProvider(): iterable
+    {
+        foreach (ProductSort::cases() as $sort) {
+            yield $sort->value => [$sort];
+        }
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('everySortProvider')]
+    public function testWholeWordMatchesComeBeforePartialOnes(ProductSort $sort): void
+    {
+        $partial = $this->createProduct(['title' => 'Balzam s kokosovim zlmlekom', 'unit' => 'l', 'price' => 0.10, 'regularPrice' => 0.20, 'discount' => 50, 'unitPrice' => 0.10]);
+        $whole = $this->createProduct(['title' => 'Trajno ZLMLEKO, 1 l', 'unit' => 'l', 'price' => 0.89, 'regularPrice' => 0.99, 'discount' => 10, 'unitPrice' => 0.89]);
+
+        $found = $this->repository()->findByTerms(['zlmleko'], false, [], $sort);
+
+        self::assertSame([$whole->getId(), $partial->getId()], $this->ids(null, $found));
+        self::assertSame([$partial->getId() => true], $this->repository()->partialMatchIds(['zlmleko'], $this->ids(null, $found)));
+    }
+
+    public function testWholeWordMatchIgnoresDiacriticsLikeTheSearch(): void
+    {
+        $tea = $this->createProduct(['title' => 'ZELENI ZLČAJ, 20/1']);
+
+        $found = $this->repository()->findByTerms(['zlcaj']);
+
+        self::assertSame([$tea->getId()], $this->ids(null, $found));
+        self::assertSame([], $this->repository()->partialMatchIds(['zlcaj'], [$tea->getId()]));
+    }
+
+    public function testEanMatchCountsAsWholeWord(): void
+    {
+        $product = $this->createProduct(['title' => 'Brez kode v imenu', 'ean' => ',3830000000999,']);
+
+        self::assertSame([], $this->repository()->partialMatchIds(['3830000000999'], [$product->getId()]));
+    }
+
+    public function testEveryTermMustBeAWholeWord(): void
+    {
+        $both = $this->createProduct(['title' => 'Zlsveze zlmleko', 'unitPrice' => 2.00]);
+        $one = $this->createProduct(['title' => 'Zlsveze zlmlekovo', 'unitPrice' => 1.00]);
+
+        $found = $this->repository()->findByTerms(['zlsveze', 'zlmleko']);
+
+        self::assertSame([$both->getId(), $one->getId()], $this->ids(null, $found));
+        self::assertSame([$one->getId() => true], $this->repository()->partialMatchIds(['zlsveze', 'zlmleko'], $this->ids(null, $found)));
+    }
+
+    public function testUnitSortStartsWithTheUnitThatHasMostWholeWordMatches(): void
+    {
+        $chocolate = $this->createProduct(['title' => 'Čokoladna zljajca', 'unit' => 'kg', 'unitPrice' => 0.01]);
+        $dye = $this->createProduct(['title' => 'Barva za zljajcanje', 'unit' => 'l', 'unitPrice' => 0.01]);
+        $eggs = $this->createProduct(['title' => 'Zljajca M, 10/1', 'unit' => 'kos', 'unitPrice' => 0.30]);
+        $moreEggs = $this->createProduct(['title' => 'Zljajca L, 10/1', 'unit' => 'kos', 'unitPrice' => 0.20]);
+
+        $found = $this->repository()->findByTerms(['zljajca'], false, [], ProductSort::UnitAsc);
+
+        // kos has two whole-word matches and kg one; the partial "zljajcanje" (l) comes last.
+        self::assertSame($this->ids(null, [$moreEggs, $eggs, $chocolate, $dye]), $this->ids(null, $found));
+    }
+
+    public function testWholeWordPatternEscapesTheTerm(): void
+    {
+        self::assertSame('(?i)(^|[^\p{L}\p{N}])3\.5 [zž]it[cčć]e($|[^\p{L}\p{N}])', ProductRepository::wholeWordPattern('3.5 Žitče'));
+    }
+
     public function testCountBySource(): void
     {
         $this->createProduct(['title' => 'counttest a', 'source' => Product::SOURCE_MERCATOR]);

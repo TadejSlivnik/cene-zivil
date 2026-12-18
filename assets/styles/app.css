@@ -30,6 +30,8 @@
     gap: 6px;
   }
   .product-row .row-meta { grid-area: meta; }
+  /* Sorted by unit price: the unit price takes the package price's place. */
+  .unit-first .product-row { grid-template-areas: "title unit" "meta price"; }
   .product-row .row-history {
     position: relative;
     display: inline-flex;
@@ -40,7 +42,9 @@
     margin: -12px 0;
   }
 
-  @media (min-width: 651px) {
+  /* The columns need about 640px of list width (title plus three fixed columns), which the list only gets from
+     about 950px wide, beside the sidebar. A narrower list keeps the compact rows. */
+  @container (min-width: 640px) {
     .product-row {
       grid-template-columns: minmax(0, 1fr) 120px 130px 52px;
       grid-template-areas: "title price unit hist" "meta price unit hist";
@@ -53,6 +57,10 @@
     .product-row .row-meta { display: contents; }
     .product-row .row-store { grid-area: meta; }
     .product-row .row-history { grid-area: hist; justify-self: center; align-self: center; margin: 0; }
+    .unit-first .product-row {
+      grid-template-columns: minmax(0, 1fr) 130px 120px 52px;
+      grid-template-areas: "title unit price hist" "meta unit price hist";
+    }
   }
 
   #results.is-loading {

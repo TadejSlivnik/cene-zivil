@@ -120,7 +120,12 @@ function applyFragment(html) {
     const heading = document.getElementById('results-heading');
     const status = document.getElementById('results-status');
     if (status && heading && heading.nextElementSibling) {
-        status.textContent = heading.nextElementSibling.textContent.trim();
+        // A notice above the list (a search that is too short) is read before the count.
+        const notice = document.querySelector('#results [data-results-notice]');
+        status.textContent = [notice?.textContent, heading.nextElementSibling.textContent]
+            .filter(Boolean)
+            .map((text) => text.replace(/\s+/g, ' ').trim())
+            .join(' ');
     }
 
     if (heading) {

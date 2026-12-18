@@ -16,6 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class IndexController extends AbstractController
 {
+    /** Characters a search needs, not counting spaces; a shorter one shows the deals list with a hint. */
+    public const MIN_QUERY_LENGTH = 3;
     private const MAX_TERMS = 10;
     private const MAX_TERM_LENGTH = 100;
     private const MAX_SESSION_TERMS = 200;
@@ -75,7 +77,9 @@ class IndexController extends AbstractController
             return '' !== $term && mb_strlen($term) <= self::MAX_TERM_LENGTH;
         })), 0, self::MAX_TERMS);
 
-        if (strlen(implode(' ', $terms)) <= 2) {
+        $queryTooShort = false;
+        if (mb_strlen(implode('', $terms)) < self::MIN_QUERY_LENGTH) {
+            $queryTooShort = [] !== $terms;
             $terms = [];
             $discountedOnly = true;
         }
@@ -111,7 +115,9 @@ class IndexController extends AbstractController
         $matchCount = array_sum(array_intersect_key($storeCounts, $scope));
         $discountedCount = array_sum(array_column(array_intersect_key($bySource, $scope), 'discounted'));
         $limited = $matchCount > ProductRepository::RESULT_LIMIT;
-        $historyCounts = $repo->countPriceHistories(array_map(fn (Product $p) => $p->getId(), $products));
+        $productIds = array_map(fn (Product $p) => $p->getId(), $products);
+        $historyCounts = $repo->countPriceHistories($productIds);
+        $partialIds = $repo->partialMatchIds($terms, $productIds);
         $filtersActive = [] !== $sources || ($discountedOnly && [] !== $terms);
 
         return [
@@ -128,6 +134,8 @@ class IndexController extends AbstractController
             'discountedCount' => $discountedCount,
             'limited' => $limited,
             'historyCounts' => $historyCounts,
+            'partialIds' => $partialIds,
+            'queryTooShort' => $queryTooShort,
             'filtersActive' => $filtersActive,
         ];
     }
