@@ -29,5 +29,10 @@
         "date-fns": "^4.4.0",
         "flowbite": "^4.0.2",
         "tablesort": "^5.7.1"
+    },
+    "overrides": {
+        "renderkid": {
+            "css-select": "^7.0.0"
+        }
     }
 }
