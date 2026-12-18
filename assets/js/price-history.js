@@ -1,7 +1,7 @@
 // Price-history dialog: stats, a stepped Chart.js chart (loaded on first open) and a data table.
+import { subMonths } from 'date-fns/subMonths';
 import { closeOnBackdropClick } from './dialog.js';
 
-const DAY = 86400000;
 const money = new Intl.NumberFormat('sl-SI', { style: 'currency', currency: 'EUR' });
 const plain = new Intl.NumberFormat('sl-SI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dateFormat = new Intl.DateTimeFormat('sl-SI', { day: 'numeric', month: 'numeric', year: 'numeric' });
@@ -56,7 +56,6 @@ export function initPriceHistory() {
     let opener = null;
     let controller = null;
     let data = null;
-    let days = '90';
     let chart = null;
     let chartPoints = [];
     let selected = 0;
@@ -165,7 +164,7 @@ export function initPriceHistory() {
             return;
         }
         const now = Date.now();
-        const start = days === 'all' ? data.records[0].t : now - Number(days) * DAY;
+        const start = subMonths(now, 6).getTime();
         const inRange = data.records.filter((r) => r.t >= start);
         const before = data.records.filter((r) => r.t < start);
         const carryRecord = before[before.length - 1];
@@ -207,14 +206,10 @@ export function initPriceHistory() {
         drawChart(points, now, renderToken);
     }
 
-    function setPressed(attr, value) {
-        dialog.querySelectorAll(`[${attr}]`).forEach((el) => {
-            el.setAttribute('aria-pressed', el.getAttribute(attr) === value ? 'true' : 'false');
-        });
-    }
-
     function setView(view) {
-        setPressed('data-view', view);
+        dialog.querySelectorAll('[data-view]').forEach((el) => {
+            el.setAttribute('aria-pressed', String(el.dataset.view === view));
+        });
         $('history-chart-view').hidden = view !== 'chart';
         $('history-table-view').hidden = view !== 'table';
     }
@@ -226,8 +221,6 @@ export function initPriceHistory() {
         controller = new AbortController();
         const { signal } = controller;
         data = null;
-        days = '90';
-        setPressed('data-days', days);
         setView('chart');
         destroyChart();
         $('history-product').textContent = row?.querySelector('[data-row-title]')?.textContent.trim() ?? '';
@@ -278,13 +271,6 @@ export function initPriceHistory() {
         }
         if (target.closest('[data-history-close]')) {
             dialog.close();
-            return;
-        }
-        const range = target.closest('[data-days]');
-        if (range && data) {
-            days = range.dataset.days;
-            setPressed('data-days', days);
-            render();
             return;
         }
         const view = target.closest('[data-view]');

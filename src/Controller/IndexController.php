@@ -154,7 +154,7 @@ class IndexController extends AbstractController
      * Price history as JSON: `{title, store, price, unitPrice, unit, records: [{date (ISO 8601), price, unitPrice}]}`,
      * with every record, oldest first. Responds 404 `{error}` when the product does not exist or has no history.
      *
-     * price-history.js computes the 30-day, 90-day, 1-year and all-time ranges in the browser.
+     * price-history.js computes the six-month range in the browser.
      */
     #[Route('/chart/{productId}', name: 'chart', requirements: ['productId' => '\d+'], methods: ['GET'])]
     public function chart($productId, EntityManagerInterface $em)

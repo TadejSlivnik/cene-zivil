@@ -245,6 +245,15 @@ final class IndexControllerTest extends WebTestCase
         self::assertContains($this->milkSpar->getId(), $ids);
     }
 
+    public function testChartShowsOnlyViewControlsWithoutPeriodOptions(): void
+    {
+        $crawler = $this->client->request('GET', '/');
+        $buttons = $crawler->filter('#history-body button');
+
+        self::assertSame(['Graf', 'Podatki'], $buttons->extract(['_text']));
+        self::assertSelectorExists('#history-period');
+    }
+
     public function testChartReturnsPriceHistory(): void
     {
         $this->createPriceHistory($this->milkDiscounted, ['price' => 1.29, 'regularPrice' => 1.29, 'discount' => null]);
