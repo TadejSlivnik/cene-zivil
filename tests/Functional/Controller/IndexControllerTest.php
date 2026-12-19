@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\HttpFoundation\Cookie as ResponseCookie;
 
 final class IndexControllerTest extends WebTestCase
 {
@@ -148,6 +149,35 @@ final class IndexControllerTest extends WebTestCase
 
         $count = $this->getEntityManager()->getRepository(SearchTermCount::class)->find('mleko');
         self::assertSame(1, $count->getCount());
+    }
+
+    public function testPagesWithoutSearchSetNoCookie(): void
+    {
+        $requests = [
+            ['/', []],
+            ['/', ['q' => 'ab']],
+            ['/rezultati', []],
+            ['/pravno-obvestilo', []],
+            ['/pogoji-uporabe', []],
+        ];
+        foreach ($requests as [$path, $query]) {
+            $this->client->request('GET', $path, $query);
+
+            self::assertResponseIsSuccessful();
+            self::assertSame([], $this->client->getResponse()->headers->getCookies(), $path);
+        }
+        self::assertSame([], $this->client->getCookieJar()->all());
+    }
+
+    public function testSearchSetsOneSessionCookieThatEndsWithTheBrowser(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'mleko']);
+
+        $cookies = $this->client->getResponse()->headers->getCookies();
+        self::assertCount(1, $cookies);
+        self::assertSame(0, $cookies[0]->getExpiresTime());
+        self::assertTrue($cookies[0]->isHttpOnly());
+        self::assertSame(ResponseCookie::SAMESITE_LAX, $cookies[0]->getSameSite());
     }
 
     /**
