@@ -9,6 +9,10 @@ framework:
         handler_id: null
         cookie_secure: auto
         cookie_samesite: lax
+        # The Pravno obvestilo page (templates/disclaimer.html.twig, section 6) names this cookie and says it
+        # ends when the browser closes, so both are set here rather than left to php.ini.
+        name: PHPSESSID
+        cookie_lifetime: 0
 
     php_errors:
         log: true
