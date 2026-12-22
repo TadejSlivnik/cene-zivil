@@ -45,6 +45,8 @@ class ProductUpdater
                     $product = $this->em->getRepository(Product::class)->findOneBy(['source' => $item['source'], 'title' => $item['title']]);
                 }
 
+                $item = $this->withUnitPrice($product, $item);
+
                 // product price changed or is new product
                 $productPriceChanged = $this->productPriceChanged($product, $item);
                 if (!$product instanceof Product) {
@@ -108,6 +110,29 @@ class ProductUpdater
 
         $this->em->flush();
         $this->em->clear();
+    }
+
+    /**
+     * An item without a unit price (unit, unitPrice and unitQuantity null) keeps the product's stored unit price while its
+     * price is unchanged, and is priced per piece otherwise: a stored unit price belongs to the price it was stored with.
+     */
+    private function withUnitPrice(?Product $product, array $item): array
+    {
+        if (null !== ($item['unitPrice'] ?? null)) {
+            return $item;
+        }
+
+        if ($product instanceof Product && $this->normalizePrice($product->getPrice()) === $this->normalizePrice($item['price'])) {
+            $item['unit'] = $product->getUnit();
+            $item['unitPrice'] = $product->getUnitPrice();
+            $item['unitQuantity'] = $product->getUnitQuantity();
+        } else {
+            $item['unit'] = 'kos';
+            $item['unitPrice'] = $item['price'];
+            $item['unitQuantity'] = 1;
+        }
+
+        return $item;
     }
 
     /**

@@ -101,6 +101,45 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame(2, $this->historyCount($product));
     }
 
+    public function testItemWithoutUnitPriceKeepsTheStoredOneWhileThePriceIsUnchanged(): void
+    {
+        $noUnitPrice = ['unit' => null, 'unitPrice' => null, 'unitQuantity' => null];
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item()], null)]));
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$noUnitPrice, 'title' => 'Šampon 300 ml NOVO'])], null)]));
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        self::assertSame('l', $product->getUnit());
+        self::assertEqualsWithDelta(8.1667, $product->getUnitPrice(), 0.000001);
+        self::assertSame(1, $product->getUnitQuantity());
+        self::assertSame('Šampon 300 ml NOVO', $product->getTitle());
+        self::assertSame(1, $this->historyCount($product));
+    }
+
+    public function testItemWithoutUnitPriceIsPricedPerPieceWhenThePriceChanges(): void
+    {
+        $noUnitPrice = ['unit' => null, 'unitPrice' => null, 'unitQuantity' => null];
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item()], null)]));
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$noUnitPrice, 'price' => 1.99, 'discount' => 19])], null)]));
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        self::assertSame('kos', $product->getUnit());
+        self::assertEqualsWithDelta(1.99, $product->getUnitPrice(), 0.000001);
+        self::assertSame(1, $product->getUnitQuantity());
+        self::assertSame(2, $this->historyCount($product));
+    }
+
+    public function testNewItemWithoutUnitPriceIsPricedPerPiece(): void
+    {
+        $noUnitPrice = ['unit' => null, 'unitPrice' => null, 'unitQuantity' => null];
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item($noUnitPrice)], null)]));
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        self::assertSame('kos', $product->getUnit());
+        self::assertEqualsWithDelta(2.45, $product->getUnitPrice(), 0.000001);
+        self::assertSame(1, $product->getUnitQuantity());
+        self::assertSame(1, $this->historyCount($product));
+    }
+
     public function testDuplicateItemsInOneBatchAreHandledOnce(): void
     {
         $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item(), $this->item(['price' => 9.99])], null)]));
