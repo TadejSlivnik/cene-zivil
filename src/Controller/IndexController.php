@@ -70,7 +70,7 @@ class IndexController extends AbstractController
 
         $terms = explode(' ', $query);
         $terms = array_map('trim', $terms);
-        $terms = array_map('strtolower', $terms);
+        $terms = array_map('mb_strtolower', $terms);
         $terms = array_unique($terms);
         // Each term adds two LIKE clauses and may be stored in SearchTermCount (varchar 255).
         $terms = array_slice(array_values(array_filter($terms, function ($term) {
