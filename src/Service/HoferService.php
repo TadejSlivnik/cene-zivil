@@ -57,13 +57,6 @@ class HoferService extends AbstractShopService
         return $data;
     }
 
-    public function getProductData(string $url): array
-    {
-        dd('TODO');
-
-        return [];
-    }
-
     private function parseUnit(?string $unit): string
     {
         // example: "11,20 €/1 kg"

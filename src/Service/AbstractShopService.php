@@ -14,8 +14,6 @@ abstract class AbstractShopService
     /** Seconds a curl request may take in all, a response that trickles in included. */
     protected const TOTAL_TIMEOUT = 300;
 
-    abstract public function getProductData(string $url): array;
-
     public function curlRequest(string $url, array $data = [], array $headers = []): ?array
     {
         $ch = curl_init($url);

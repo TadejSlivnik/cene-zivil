@@ -32,11 +32,6 @@ final class ShopHttpTimeoutTest extends TestCase
     {
         return new class extends AbstractShopService {
             protected const READ_TIMEOUT = 1;
-
-            public function getProductData(string $url): array
-            {
-                return [];
-            }
         };
     }
 
