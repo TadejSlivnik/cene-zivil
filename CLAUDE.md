@@ -33,7 +33,6 @@ php bin/console app:check:products        # re-checks 10 stale products per run 
 php bin/console app:handle:promotions     # resets price to regularPrice after promotionEndsDate passes
 php bin/console app:queue:image [all]     # pulls EANs out of product images with Gemini (Spar only)
 php bin/console app:sitemap
-php bin/console app:json-output | app:json-output-spar   # export to var/dump/gtin-dump/
 
 # Dev and test only (tests/Seed): fill an EMPTY database with products and price history
 php bin/console app:seed
