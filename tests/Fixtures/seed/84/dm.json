@@ -39,17 +39,17 @@
                 "price": {
                     "price": {
                         "current": {
-                            "value": "4,45 €"
+                            "value": "4,95 €"
                         }
                     },
                     "prefix": "Cena na kos",
                     "tileInfos": [
-                        "250 g (17,80 € za 1 kg)"
+                        "250 g (19,80 € za 1 kg)"
                     ]
                 },
                 "trackingData": {
                     "brand": "dmBio",
-                    "price": 4.45,
+                    "price": 4.95,
                     "currency": "EUR"
                 }
             }
@@ -66,17 +66,17 @@
                 "price": {
                     "price": {
                         "current": {
-                            "value": "4,25 €"
+                            "value": "3,95 €"
                         }
                     },
                     "prefix": "Cena na kos",
                     "tileInfos": [
-                        "10 rol (4,25 € za 1 kos)"
+                        "10 rol (3,95 € za 1 kos)"
                     ]
                 },
                 "trackingData": {
                     "brand": "Profissimo",
-                    "price": 4.25,
+                    "price": 3.95,
                     "currency": "EUR"
                 }
             }
@@ -93,17 +93,17 @@
                 "price": {
                     "price": {
                         "current": {
-                            "value": "2,25 €"
+                            "value": "2,45 €"
                         }
                     },
                     "prefix": "Cena na kos",
                     "tileInfos": [
-                        "75 ml (30,00 € za 1 l)"
+                        "75 ml (32,67 € za 1 l)"
                     ]
                 },
                 "trackingData": {
                     "brand": "Colgate",
-                    "price": 2.25,
+                    "price": 2.45,
                     "currency": "EUR"
                 }
             }
@@ -228,17 +228,17 @@
                 "price": {
                     "price": {
                         "current": {
-                            "value": "1,35 €"
+                            "value": "1,45 €"
                         }
                     },
                     "prefix": "Cena na kos",
                     "tileInfos": [
-                        "500 g (2,70 € za 1 kg)"
+                        "500 g (2,90 € za 1 kg)"
                     ]
                 },
                 "trackingData": {
                     "brand": "dmBio",
-                    "price": 1.35,
+                    "price": 1.45,
                     "currency": "EUR"
                 }
             }
@@ -336,17 +336,17 @@
                 "price": {
                     "price": {
                         "current": {
-                            "value": "4,45 €"
+                            "value": "4,95 €"
                         }
                     },
                     "prefix": "Cena na kos",
                     "tileInfos": [
-                        "20 pranj (4,45 € za 1 kos)"
+                        "20 pranj (4,95 € za 1 kos)"
                     ]
                 },
                 "trackingData": {
                     "brand": "Denkmit",
-                    "price": 4.45,
+                    "price": 4.95,
                     "currency": "EUR"
                 }
             }

@@ -9,10 +9,12 @@ use App\Entity\SearchTermCount;
 use App\Repository\ProductRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Cache\CacheInterface;
 
 class IndexController extends AbstractController
 {
@@ -21,6 +23,12 @@ class IndexController extends AbstractController
     private const MAX_TERMS = 10;
     private const MAX_TERM_LENGTH = 100;
     private const MAX_SESSION_TERMS = 200;
+
+    public function __construct(
+        #[Autowire(service: 'store_counts.cache')]
+        private readonly CacheInterface $storeCountsCache,
+    ) {
+    }
 
     #[Route('/', name: 'index', methods: ['GET'], defaults: ['query' => ''])]
     public function index(Request $request, EntityManagerInterface $em, RequestStack $requestStack): Response
@@ -95,7 +103,7 @@ class IndexController extends AbstractController
 
                 $searchTerms = array_diff($terms, $previousTerms);
                 $searchTerms = array_filter($searchTerms, function ($term) {
-                    return strlen($term) > 2; // Only track terms longer than 2 characters
+                    return mb_strlen($term) > 2; // Only track terms longer than 2 characters
                 });
                 if ($searchTerms) {
                     $em->getRepository(SearchTermCount::class)->addSearchTerms($searchTerms);
@@ -107,7 +115,10 @@ class IndexController extends AbstractController
         $repo = $em->getRepository(Product::class);
         $products = $repo->findByTerms($terms, $discountedOnly, $sources, $sort);
 
-        $bySource = $repo->countBySource($terms);
+        // Without search terms every request gets the same counts: store_counts.cache keeps them for 5 minutes.
+        $bySource = $terms
+            ? $repo->countBySource($terms)
+            : $this->storeCountsCache->get('no_terms', fn () => $repo->countBySource([]));
         $countKey = $discountedOnly ? 'discounted' : 'total';
         $storeCounts = array_map(fn (array $c) => $c[$countKey], $bySource);
         $allCount = array_sum($storeCounts);
@@ -145,6 +156,7 @@ class IndexController extends AbstractController
     {
         return $this->render('disclaimer.html.twig', [
             'title' => 'Pravno obvestilo',
+            'metaDescription' => 'Preberite, od kod pridobivamo cene in zakaj so le informativne. Pojasnjujemo tudi, katere podatke o iskanjih hranimo in čemu služi sejni piškotek.',
             'canonical' => 'https://www.cene-zivil.si/pravno-obvestilo',
         ]);
     }
@@ -154,6 +166,7 @@ class IndexController extends AbstractController
     {
         return $this->render('termsOfUse.html.twig', [
             'title' => 'Pogoji uporabe',
+            'metaDescription' => 'Preverite, kako smete uporabljati vsebine na spletnem mestu Cene živil, kdaj potrebujete pisno soglasje upravljavca in za kaj ta ne odgovarja.',
             'canonical' => 'https://www.cene-zivil.si/pogoji-uporabe',
         ]);
     }

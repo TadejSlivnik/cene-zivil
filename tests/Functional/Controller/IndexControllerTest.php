@@ -24,6 +24,8 @@ final class IndexControllerTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = self::createClient();
+        // Each test makes its own products, so counts cached by an earlier test would be wrong.
+        self::getContainer()->get('store_counts.cache')->clear();
 
         $this->milkDiscounted = $this->createProduct(['title' => 'Mleko polnomastno 1 l', 'source' => Product::SOURCE_MERCATOR, 'price' => 0.99, 'regularPrice' => 1.29, 'discount' => 23, 'ean' => ',3830000000011,']);
         $this->milkSpar = $this->createProduct(['title' => 'Alpsko mleko 1 l', 'source' => Product::SOURCE_SPAR, 'price' => 1.19, 'regularPrice' => 1.19, 'ean' => ',3830000000028,']);
@@ -162,6 +164,15 @@ final class IndexControllerTest extends WebTestCase
         self::assertSame(1, $counts[0]->getCount());
     }
 
+    public function testTwoLetterTermWithCaronIsNotCounted(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'čr mleko']);
+
+        self::assertResponseIsSuccessful();
+        $counts = $this->getEntityManager()->getRepository(SearchTermCount::class)->findAll();
+        self::assertSame(['mleko'], array_map(fn (SearchTermCount $c) => $c->getSearchTerm(), $counts));
+    }
+
     public function testPagesWithoutSearchSetNoCookie(): void
     {
         $requests = [
@@ -258,6 +269,22 @@ final class IndexControllerTest extends WebTestCase
             ['all' => '1', 'mercator' => '1 izdelek', 'spar' => '0 izdelkov', 'discounted' => '1 izdelek'],
             $this->fragmentCounts($crawler, ['all', 'mercator', 'spar', 'discounted']),
         );
+    }
+
+    public function testStoreCountsWithoutSearchTermsAreCached(): void
+    {
+        $mercator = '#result-counts [data-count="'.Product::SOURCE_MERCATOR.'"]';
+
+        $this->client->request('GET', '/rezultati');
+        self::assertSame('1', $this->client->getCrawler()->filter($mercator)->attr('data-value'));
+
+        $this->createProduct(['title' => 'Jogurt navadni 180 g', 'source' => Product::SOURCE_MERCATOR, 'price' => 0.39, 'regularPrice' => 0.49, 'discount' => 20]);
+
+        $this->client->request('GET', '/rezultati');
+        self::assertSame('1', $this->client->getCrawler()->filter($mercator)->attr('data-value'), 'the counts without search terms come from the cache');
+
+        $this->client->request('GET', '/rezultati', ['q' => 'jogurt']);
+        self::assertSame('0', $this->client->getCrawler()->filter('#result-counts [data-count="'.Product::SOURCE_SPAR.'"]')->attr('data-value'), 'the counts for search terms are not cached');
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
@@ -509,6 +536,7 @@ final class IndexControllerTest extends WebTestCase
             $this->client->request('GET', $path);
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('title', $title);
+            self::assertNotEmpty($this->client->getCrawler()->filter('meta[name="description"]')->attr('content'), "$path has a search description");
         }
     }
 
