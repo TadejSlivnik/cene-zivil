@@ -95,7 +95,7 @@ class IndexController extends AbstractController
 
                 $searchTerms = array_diff($terms, $previousTerms);
                 $searchTerms = array_filter($searchTerms, function ($term) {
-                    return strlen($term) > 2; // Only track terms longer than 2 characters
+                    return mb_strlen($term) > 2; // Only track terms longer than 2 characters
                 });
                 if ($searchTerms) {
                     $em->getRepository(SearchTermCount::class)->addSearchTerms($searchTerms);

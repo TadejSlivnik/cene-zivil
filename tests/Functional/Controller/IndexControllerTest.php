@@ -162,6 +162,15 @@ final class IndexControllerTest extends WebTestCase
         self::assertSame(1, $counts[0]->getCount());
     }
 
+    public function testTwoLetterTermWithCaronIsNotCounted(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'čr mleko']);
+
+        self::assertResponseIsSuccessful();
+        $counts = $this->getEntityManager()->getRepository(SearchTermCount::class)->findAll();
+        self::assertSame(['mleko'], array_map(fn (SearchTermCount $c) => $c->getSearchTerm(), $counts));
+    }
+
     public function testPagesWithoutSearchSetNoCookie(): void
     {
         $requests = [
