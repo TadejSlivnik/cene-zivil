@@ -92,6 +92,18 @@ final class ProductRepositoryTest extends KernelTestCase
         self::assertSame([], $this->repository()->partialMatchIds(['zlcaj'], [$tea->getId()]));
     }
 
+    public function testWholeWordMatchIgnoresLatinAccentsLikeTheSearch(): void
+    {
+        $muller = $this->createProduct(['title' => 'Jogurt ZLMÜLLER, 500 g']);
+        $carre = $this->createProduct(['title' => 'Fin zlcarré čokolada']);
+        $partial = $this->createProduct(['title' => 'Zlmüllerjev jogurt']);
+
+        self::assertSame([$muller->getId(), $partial->getId()], $this->ids(null, $this->repository()->findByTerms(['zlmuller'])));
+        self::assertSame([$partial->getId() => true], $this->repository()->partialMatchIds(['zlmuller'], [$muller->getId(), $partial->getId()]));
+        self::assertSame([], $this->repository()->partialMatchIds(['zlmüller'], [$muller->getId()]));
+        self::assertSame([], $this->repository()->partialMatchIds(['zlcarre'], [$carre->getId()]));
+    }
+
     public function testEanMatchCountsAsWholeWord(): void
     {
         $product = $this->createProduct(['title' => 'Brez kode v imenu', 'ean' => ',3830000000999,']);
@@ -112,7 +124,7 @@ final class ProductRepositoryTest extends KernelTestCase
 
     public function testWholeWordPatternEscapesTheTerm(): void
     {
-        self::assertSame('(?i)(^|[^\p{L}\p{N}])3\.5 [zž]it[cčć]e($|[^\p{L}\p{N}])', ProductRepository::wholeWordPattern('3.5 Žitče'));
+        self::assertSame('(?i)(^|[^\p{L}\p{N}])3\.5 [zžźż][iìíîïīį][tťţ][cčćçĉċ][eèéêëēėęě]($|[^\p{L}\p{N}])', ProductRepository::wholeWordPattern('3.5 Žitče'));
     }
 
     public function testCountBySource(): void

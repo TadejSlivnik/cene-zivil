@@ -14,8 +14,6 @@ abstract class AbstractShopService
     /** Seconds a curl request may take in all, a response that trickles in included. */
     protected const TOTAL_TIMEOUT = 300;
 
-    abstract public function getProductData(string $url): array;
-
     public function curlRequest(string $url, array $data = [], array $headers = []): ?array
     {
         $ch = curl_init($url);
@@ -48,16 +46,6 @@ abstract class AbstractShopService
         $response = json_decode($response, true);
 
         return $response;
-    }
-
-    public function getHtml(string $url): string
-    {
-        $html = file_get_contents($url, false, $this->streamContext());
-        if (false === $html) {
-            throw new \Exception('Failed to load HTML file');
-        }
-
-        return $html;
     }
 
     public function getJson(string $url): array

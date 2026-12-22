@@ -68,17 +68,26 @@ class ProductRepository extends EntityRepository
     }
 
     /**
-     * Regular expression that finds $term as a whole word, ignoring case and the diacritics of č, ć, š, ž and đ,
-     * as the LIKE search does.
+     * Letters the whole-word match treats as one letter, the base letter first: the accented Latin letters that the
+     * utf8mb4_unicode_ci collation of the LIKE search compares equal to their base letter, and đ with d.
+     */
+    private const LETTER_GROUPS = [
+        'aàáâãäåāăą', 'cčćçĉċ', 'dđď', 'eèéêëēėęě', 'gğ', 'iìíîïīį', 'lĺľ', 'nñńň',
+        'oòóôõöōő', 'rŕř', 'sšśş', 'tťţ', 'uùúûüūůű', 'yýÿ', 'zžźż',
+    ];
+
+    /**
+     * Regular expression that finds $term as a whole word, ignoring case and the accents in LETTER_GROUPS, as the
+     * LIKE search does.
      */
     public static function wholeWordPattern(string $term): string
     {
-        $letters = [
-            'c' => '[cčć]', 'č' => '[cčć]', 'ć' => '[cčć]',
-            's' => '[sš]', 'š' => '[sš]',
-            'z' => '[zž]', 'ž' => '[zž]',
-            'd' => '[dđ]', 'đ' => '[dđ]',
-        ];
+        $letters = [];
+        foreach (self::LETTER_GROUPS as $group) {
+            foreach (mb_str_split($group) as $letter) {
+                $letters[$letter] = '['.$group.']';
+            }
+        }
         $pattern = '';
         foreach (mb_str_split(mb_strtolower($term)) as $char) {
             $pattern .= $letters[$char] ?? preg_quote($char);

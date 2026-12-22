@@ -12,12 +12,7 @@ final class AbstractShopServiceTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->service = new class extends AbstractShopService {
-            public function getProductData(string $url): array
-            {
-                return [];
-            }
-        };
+        $this->service = new class extends AbstractShopService {};
     }
 
     public static function priceProvider(): iterable

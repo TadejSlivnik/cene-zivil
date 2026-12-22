@@ -68,9 +68,6 @@ class Product
     #[ORM\Column(type: 'string', length: 255)]
     protected $source;
 
-    #[ORM\Column(type: 'datetime', nullable: true)]
-    protected $check404;
-
     #[ORM\Column(type: 'datetime')]
     protected $priceUpdatedAt;
 
@@ -254,18 +251,6 @@ class Product
         }
 
         return $this->getPriceUpdatedAt()->format('Y-m-d') === (new \DateTime())->format('Y-m-d');
-    }
-
-    public function getCheck404(): ?\DateTimeInterface
-    {
-        return $this->check404;
-    }
-
-    public function setCheck404(?\DateTimeInterface $check404): self
-    {
-        $this->check404 = $check404;
-
-        return $this;
     }
 
     public function getPriceUpdatedAt(): ?\DateTimeInterface

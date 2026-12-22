@@ -11,12 +11,12 @@ final class MercatorServiceTest extends TestCase
 {
     use AssertsNormalizedItems;
 
-    private function service(array $json = [], string $html = '')
+    private function service(array $json = [])
     {
-        return new class($json, $html) extends MercatorService {
+        return new class($json) extends MercatorService {
             public array $requestedUrls = [];
 
-            public function __construct(private array $json, private string $html)
+            public function __construct(private array $json)
             {
             }
 
@@ -25,13 +25,6 @@ final class MercatorServiceTest extends TestCase
                 $this->requestedUrls[] = $url;
 
                 return $this->json;
-            }
-
-            public function getHtml(string $url): string
-            {
-                $this->requestedUrls[] = $url;
-
-                return $this->html;
             }
         };
     }
@@ -69,20 +62,6 @@ final class MercatorServiceTest extends TestCase
         self::assertSame(1.59, $items[1]['regularPrice'], 'a normal price of 0 falls back to the current price');
         self::assertNull($items[1]['discount']);
         self::assertNull($items[1]['ean']);
-    }
-
-    public function testParsesProductPage(): void
-    {
-        $url = 'https://mercatoronline.si/izdelek/17931243/kisla-smetana';
-        $data = $this->service(html: Fixtures::contents('shops/mercator-product.html'))->getProductData($url);
-
-        self::assertSame(Product::SOURCE_MERCATOR, $data['source']);
-        self::assertSame($url, $data['url']);
-        self::assertSame(0.99, $data['price']);
-        self::assertSame(1.29, $data['regularPrice']);
-        self::assertSame(23, $data['discount']);
-        self::assertSame(['kg', 1], [$data['unit'], $data['unitQuantity']]);
-        self::assertEqualsWithDelta(2.48, $data['unitPrice'], 0.000001);
     }
 
     public function testEmptyResponseThrows(): void
