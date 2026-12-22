@@ -25,7 +25,7 @@ class DmService extends AbstractShopService
             unset($item['rating']);
             unset($item['images']);
 
-            $price = $item['trackingData']['price']['previous'] ?? $item['trackingData']['price']['current'] ?? $item['trackingData']['price'];
+            $price = $item['trackingData']['price'];
             $unit = trim($item['price']['tileInfos'][0], ' )');
             $unit = explode(' | ', $unit)[0]; // Remove everything after |
             $unit = explode('(', $unit)[1];
@@ -35,7 +35,9 @@ class DmService extends AbstractShopService
 
             [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
 
-            $regularPrice = $item['trackingData']['price']['current'] ?? $item['trackingData']['price'];
+            // only a product on sale has a previous price, as text: "3,65 €"
+            $previousPrice = $item['price']['price']['previous']['value'] ?? null;
+            $regularPrice = null !== $previousPrice ? $this->parsePrice($previousPrice) : $price;
 
             $data[] = [
                 'source' => Product::SOURCE_DM,

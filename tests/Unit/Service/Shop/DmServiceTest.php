@@ -66,14 +66,6 @@ final class DmServiceTest extends TestCase
     {
         $items = $this->service(Fixtures::json('shops/dm.json'))->getProductsData('020000');
 
-        if (null === $items[1]['discount']) {
-            self::markTestIncomplete(
-                'Known bug: DM sends the old price in tileData.price.price.previous.value, '
-                .'but DmService reads trackingData.price.previous, which DM never sends (trackingData.price is a number). '
-                .'DM discounts are therefore never recorded.'
-            );
-        }
-
         self::assertSame(2.45, $items[1]['price']);
         self::assertSame(3.65, $items[1]['regularPrice']);
         self::assertSame(33, $items[1]['discount']);
