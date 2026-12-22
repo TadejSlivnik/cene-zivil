@@ -89,6 +89,30 @@ final class TusServiceTest extends TestCase
         self::assertSame([], $this->service($response)->getProductsData('A', 'B'));
     }
 
+    public function testNullSubCategoryReturnsNoItems(): void
+    {
+        $response = ['data' => ['getItemsForSelectedSubCategory' => null]];
+
+        self::assertSame([], $this->service($response)->getProductsData('Storitve in ostalo', 'Razno'));
+    }
+
+    public function testNullSubCategoryWithGraphQlErrorsThrows(): void
+    {
+        $response = [
+            'data' => ['getItemsForSelectedSubCategory' => null],
+            'errors' => [['message' => 'Request failed']],
+        ];
+
+        $this->expectExceptionMessageIs('No items found for category: A / B');
+        $this->service($response)->getProductsData('A', 'B');
+    }
+
+    public function testMissingItemsThrows(): void
+    {
+        $this->expectExceptionMessageIs('No items found for category: A / B');
+        $this->service(['data' => ['getItemsForSelectedSubCategory' => []]])->getProductsData('A', 'B');
+    }
+
     public function testEmptyResponseThrows(): void
     {
         $this->expectExceptionMessageIs('No items found for category: A / B');

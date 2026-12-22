@@ -62,6 +62,18 @@ final class HoferServiceTest extends TestCase
         self::assertEqualsWithDelta(1.49, $items[1]['unitPrice'], 0.000001);
     }
 
+    public function testRequestIdentifiesCeneZivil(): void
+    {
+        $service = new class extends HoferService {
+            public function httpOptions(): array
+            {
+                return stream_context_get_options($this->streamContext())['http'];
+            }
+        };
+
+        self::assertStringContainsString('https://www.cene-zivil.si/', $service->httpOptions()['user_agent'] ?? '');
+    }
+
     public function testEmptyResponseThrows(): void
     {
         $this->expectExceptionMessageIs('No data found');

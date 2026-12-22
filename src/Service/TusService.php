@@ -42,9 +42,13 @@ class TusService extends AbstractShopService
             'sessionid: '.$this->getSessionId(),
         ];
 
-        $items = $this->curlRequest(self::URL, $data, $headers);
-        $items = $items['data']['getItemsForSelectedSubCategory']['items'] ?? null;
-        // an empty sub-category is a valid answer; a response without the items field is not
+        $response = $this->curlRequest(self::URL, $data, $headers);
+        // Tuš also returns an explicit null for empty sub-categories. GraphQL errors still require a retry.
+        if (empty($response['errors']) && ['getItemsForSelectedSubCategory' => null] === ($response['data'] ?? null)) {
+            return [];
+        }
+
+        $items = $response['data']['getItemsForSelectedSubCategory']['items'] ?? null;
         if (!is_array($items)) {
             throw new \Exception("No items found for category: $category / $subCategory");
         }

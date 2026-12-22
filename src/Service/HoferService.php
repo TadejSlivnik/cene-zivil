@@ -57,6 +57,15 @@ class HoferService extends AbstractShopService
         return $data;
     }
 
+    protected function streamContext()
+    {
+        // Hofer returns HTTP 403 when the request has no User-Agent.
+        $context = parent::streamContext();
+        stream_context_set_options($context, ['http' => ['user_agent' => 'CeneZivil/1.0 (+https://www.cene-zivil.si/)']]);
+
+        return $context;
+    }
+
     private function parseUnit(?string $unit): string
     {
         // example: "11,20 €/1 kg"
