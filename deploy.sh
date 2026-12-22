@@ -10,7 +10,7 @@ cd "$(dirname "$0")"
 node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 18) ? 0 : 1)' \
     || { echo "deploy.sh: Node.js 22.18+ is required to build the assets" >&2; exit 1; }
 
-# Prod env (APP_ENV=prod, APP_SECRET, DATABASE_URL, DEFAULT_URI, GEMINI_API_KEY, DISCORD_WEBHOOK_URL) is kept
+# Prod env (APP_ENV=prod, APP_SECRET, DATABASE_URL, DEFAULT_URI, DISCORD_WEBHOOK_URL) is kept
 # outside Git, in the webhook's env_file. Symfony reads it as .env.local.
 install -m 600 "${DEPLOY_ENV_FILE:?DEPLOY_ENV_FILE is not set}" .env.local
 

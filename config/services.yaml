@@ -38,10 +38,6 @@ services:
             - { name: doctrine.event_listener, event: onFlush, connection: default }
             - { name: doctrine.event_listener, event: postFlush, connection: default }
 
-    App\Service\Api\GeminiApi:
-        arguments:
-            $apiKey: '%env(GEMINI_API_KEY)%'
-
     App\Logger\DiscordWebhookHandler:
         arguments:
             $webhookUrl: '%env(DISCORD_WEBHOOK_URL)%'
