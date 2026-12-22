@@ -6,7 +6,7 @@
             "name": "Polnomastno mleko 3,5 %, 1 l",
             "sku": "000000000000900001",
             "urlSlugText": "milsani-polnomastno-mleko-3-5-1-l",
-            "price": {"amount": 89, "comparison": 89, "comparisonDisplay": "0,89 €/1 l", "currencyCode": "EUR"}
+            "price": {"amount": 99, "comparison": 99, "comparisonDisplay": "0,99 €/1 l", "currencyCode": "EUR"}
         },
         {
             "brandName": "MILSANI",
@@ -27,7 +27,7 @@
             "name": "Čajno maslo, 250 g",
             "sku": "000000000000900004",
             "urlSlugText": "milsani-cajno-maslo-250-g",
-            "price": {"amount": 199, "comparison": 796, "comparisonDisplay": "7,96 €/1 kg", "currencyCode": "EUR"}
+            "price": {"amount": 229, "comparison": 916, "comparisonDisplay": "9,16 €/1 kg", "currencyCode": "EUR"}
         },
         {
             "brandName": null,
@@ -41,14 +41,14 @@
             "name": "Toast, 500 g",
             "sku": "000000000000900006",
             "urlSlugText": "happy-harvest-toast-500-g",
-            "price": {"amount": 79, "comparison": 158, "comparisonDisplay": "1,58 €/1 kg", "currencyCode": "EUR"}
+            "price": {"amount": 89, "comparison": 178, "comparisonDisplay": "1,78 €/1 kg", "currencyCode": "EUR"}
         },
         {
             "brandName": null,
             "name": "Banane, 1 kg",
             "sku": "000000000000900007",
             "urlSlugText": "banane-1-kg",
-            "price": {"amount": 139, "comparison": 139, "comparisonDisplay": "1,39 €/1 kg", "currencyCode": "EUR"}
+            "price": {"amount": 129, "comparison": 129, "comparisonDisplay": "1,29 €/1 kg", "currencyCode": "EUR"}
         },
         {
             "brandName": null,
@@ -69,7 +69,7 @@
             "name": "Sončnično olje, 1 l",
             "sku": "000000000000900010",
             "urlSlugText": "soncnicno-olje-1-l",
-            "price": {"amount": 169, "comparison": 169, "comparisonDisplay": "1,69 €/1 l", "currencyCode": "EUR"}
+            "price": {"amount": 189, "comparison": 189, "comparisonDisplay": "1,89 €/1 l", "currencyCode": "EUR"}
         },
         {
             "brandName": "CUCINA",
