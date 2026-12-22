@@ -5,7 +5,7 @@ namespace App\Tests\Unit\Service\Shop;
 use App\Entity\Product;
 
 /**
- * Every shop service must return items in the shape AbstractSyncCommand::updateProducts() expects.
+ * Every shop service must return items in the shape described in the AbstractShopService docblock.
  */
 trait AssertsNormalizedItems
 {

@@ -59,7 +59,7 @@ A push to `master` deploys to production: a webhook runs `deploy.sh`, which migr
 - **Data flow:** a shop service normalizes each product into the array described in the `AbstractShopService` docblock. A sync run passes those arrays batch by batch to `ProductUpdater`, which upserts `Product` rows and adds a `ProductPriceHistory` row when the price fields change.
 - **One worker** handles scheduled tasks and sync batches, one message at a time, so a slow handler blocks everything else.
 - **`AbstractCommand`** adds locking, timing and error logging to a console command. Subclasses implement `executeCommand()`, not `execute()`.
-- **Soft delete:** no Doctrine filter hides deleted products, so every query must add `p.deletedAt IS NULL`.
+- **Soft delete:** no Doctrine filter hides deleted products, so every query for products to show must add `p.deletedAt IS NULL`. `ProductUpdater` must find deleted products too: it restores them.
 - **Prices** are `decimal(20,6)`: compare them with `ProductUpdater::normalizePrice()`.
 - **Error logs:** Discord deduplication compares only a message's first line, so put variable detail on later lines.
 

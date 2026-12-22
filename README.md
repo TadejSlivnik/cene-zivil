@@ -15,7 +15,7 @@ A simple open-source web application for comparing grocery prices in Slovenia. B
 ## Tech Stack
 
 - **Backend:** PHP, Symfony 7.4 LTS, Doctrine ORM 3
-- **Frontend:** JavaScript (ES6), Chart.js, Flowbite, Tailwind CSS
+- **Frontend:** JavaScript (ES6), Chart.js, Tailwind CSS
 - **Build Tools:** Webpack Encore, PostCSS
 - **Database:** MariaDB 11.3
 

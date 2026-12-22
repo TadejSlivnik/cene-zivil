@@ -6,7 +6,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Gedmo's SoftDeleteable listener turns remove() into setting deletedAt. No Doctrine filter hides deleted rows, so
- * every query must exclude them itself (`deletedAt IS NULL`).
+ * every query for rows to show must exclude them itself (`deletedAt IS NULL`). ProductUpdater's lookup must not: it
+ * restores a deleted product that a shop sells again.
  */
 trait GedmoSoftDeletable
 {
