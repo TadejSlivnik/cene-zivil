@@ -28,6 +28,9 @@ class TusService extends AbstractShopService
      *
      * The cost: when Tuš really empties a sub-category, its batch is skipped and reported every night until
      * REMEMBER_PRODUCTS_DAYS pass, and a run with a skipped batch deletes none of Tuš's stale products.
+     * Three such sub-categories in a row even abort the run (SyncBatchHandler::MAX_CONSECUTIVE_SKIPS), so the ones after
+     * them keep their old prices. That is accepted: it is unlikely, and if Tuš answers null for everything, the run must
+     * stop early.
      */
     public function getProductsData(string $category, string $subCategory): array
     {
@@ -53,14 +56,20 @@ class TusService extends AbstractShopService
 
         $response = $this->curlRequest(self::URL, $data, $headers);
         $hadProducts = $this->cache->getItem('tus_had_products_'.md5("$category / $subCategory"));
-        // GraphQL errors still require a retry
-        if (empty($response['errors']) && ['getItemsForSelectedSubCategory' => null] === ($response['data'] ?? null) && !$hadProducts->isHit()) {
-            return [];
-        }
-
         $items = $response['data']['getItemsForSelectedSubCategory']['items'] ?? null;
         if (!is_array($items)) {
-            throw new \Exception("No items found for category: $category / $subCategory");
+            $error = "No items found for category: $category / $subCategory";
+            if (!empty($response['errors'])) {
+                throw new \Exception($error.' (GraphQL error: '.($response['errors'][0]['message'] ?? 'no message').')');
+            }
+            if (['getItemsForSelectedSubCategory' => null] !== ($response['data'] ?? null)) {
+                throw new \Exception($error.' (unexpected response)');
+            }
+            if ($hadProducts->isHit()) {
+                throw new \Exception($error.' (null, but it had products in the last '.self::REMEMBER_PRODUCTS_DAYS.' days)');
+            }
+
+            return [];
         }
 
         $data = [];

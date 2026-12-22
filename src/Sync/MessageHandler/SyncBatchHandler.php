@@ -10,6 +10,7 @@ use App\Sync\ShopSync;
 use App\Sync\ShopSyncs;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\Persistence\ManagerRegistry;
+use Monolog\Level;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Messenger\Attribute\AsMessageHandler;
 use Symfony\Component\Messenger\MessageBusInterface;
@@ -24,11 +25,14 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
  * A batch whose fetch or store fails is retried after a minute; after MAX_ATTEMPTS it is skipped and logged, so one
  * broken category cannot stop the rest of the run. MAX_CONSECUTIVE_SKIPS skipped batches in a row abort the run: the
  * shop is down, and a paginated shop would otherwise be walked page by page up to MAX_BATCHES.
+ *
+ * Discord deduplication lets only the first skipped batch of an hour through, so the error that ends a run lists them
+ * all.
  */
 #[AsMessageHandler]
 final readonly class SyncBatchHandler
 {
-    /** Pause between batches, to go easy on the shops' servers. */
+    /** Pause between batches, to go easy on the shops' servers. ShopSync::getDelayMs() can return a longer one. */
     public const DELAY_MS = 5_000;
     public const RETRY_DELAY_MS = 60_000;
     public const MAX_ATTEMPTS = 3;
@@ -96,7 +100,7 @@ final readonly class SyncBatchHandler
 
         // reloaded: updateProducts() may have cleared or reset the entity manager before it failed
         $run = $this->em->find(SyncRun::class, $message->runId);
-        $run->recordSkippedBatch();
+        $run->recordSkippedBatch($message->cursor, $e->getMessage());
 
         // The cursor and the error stay off the first line, which is what Discord deduplicates on: an outage alerts once.
         $this->logger->error("Sync {source}: skipped a batch after {attempts} failed attempts\nCursor {cursor}: {error}", [
@@ -126,28 +130,24 @@ final readonly class SyncBatchHandler
         if (0 === $run->getItems()) {
             // An error, and no deleting: the shop answers, but with nothing (it blocks the sync, or its API or
             // categories changed). Deleting would remove every product of the shop.
-            $this->logger->error('Sync {source}: the run completed without fetching any products', [
-                'source' => $run->getSource(),
-            ]);
+            $this->logEnd(Level::Error, $run, 'Sync {source}: the run completed without fetching any products');
 
-            return;
-        }
-
-        if (null === $days = $sync->getDeleteProductsOlderThanDays()) {
             return;
         }
 
         if ($run->getSkippedBatches() > 0) {
-            // A warning, not an error: the skipped batches were reported already.
-            $this->logger->warning('Sync {source}: stale products were not deleted, because {skipped} batches were skipped', [
-                'source' => $run->getSource(),
+            // A single skipped batch was reported already.
+            $level = $run->getSkippedBatches() > 1 ? Level::Error : Level::Warning;
+            $this->logEnd($level, $run, 'Sync {source}: the run completed without deleting stale products, skipped batches: {skipped}', [
                 'skipped' => $run->getSkippedBatches(),
             ]);
 
             return;
         }
 
-        $this->productUpdater->markProductsAsDeletedIfOlderThanDays($days, $run->getSource());
+        if (null !== $days = $sync->getDeleteProductsOlderThanDays()) {
+            $this->productUpdater->markProductsAsDeletedIfOlderThanDays($days, $run->getSource());
+        }
     }
 
     private function queueNext(SyncRun $run, int $cursor): void
@@ -161,7 +161,8 @@ final readonly class SyncBatchHandler
         }
 
         $this->em->flush();
-        $this->bus->dispatch(new SyncBatchMessage($run->getId(), $cursor), [new DelayStamp(self::DELAY_MS)]);
+        $delay = $this->syncs->get($run->getSource())->getDelayMs();
+        $this->bus->dispatch(new SyncBatchMessage($run->getId(), $cursor), [new DelayStamp($delay)]);
     }
 
     private function abort(SyncRun $run, string $message, array $context): void
@@ -169,6 +170,17 @@ final readonly class SyncBatchHandler
         $run->finish(SyncRunStatus::Aborted);
         $this->em->flush();
 
-        $this->logger->error($message, ['source' => $run->getSource()] + $context);
+        $this->logEnd(Level::Error, $run, $message, $context);
+    }
+
+    /** Logs how the run ended, followed by its skipped batches, one per line. */
+    private function logEnd(Level $level, SyncRun $run, string $message, array $context = []): void
+    {
+        if (null !== $run->getSkippedErrors()) {
+            $message .= "\n{skippedErrors}";
+            $context['skippedErrors'] = $run->getSkippedErrors();
+        }
+
+        $this->logger->log($level->toPsrLogLevel(), $message, ['source' => $run->getSource()] + $context);
     }
 }

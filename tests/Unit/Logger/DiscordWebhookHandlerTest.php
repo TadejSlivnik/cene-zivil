@@ -79,6 +79,18 @@ final class DiscordWebhookHandlerTest extends TestCase
         self::assertStringEndsWith('more', $content);
     }
 
+    public function testRecordsShareTheWholeMessage(): void
+    {
+        $this->handler()->handleBatch([$this->record(Level::Error, str_repeat('x', 1500))]);
+        $this->handler()->handleBatch([$this->record(Level::Error, str_repeat('x', 1500)), $this->record(Level::Error, 'y'.str_repeat('x', 1500))]);
+
+        self::assertStringContainsString(str_repeat('x', 1500), $this->requests[0]['body']['content']);
+
+        $content = $this->requests[1]['body']['content'];
+        self::assertLessThanOrEqual(DiscordWebhookHandler::MAX_LENGTH, mb_strlen($content));
+        self::assertStringContainsString('y'.str_repeat('x', 900), $content, 'the first record leaves room for the second');
+    }
+
     public function testSwallowsTransportErrors(): void
     {
         $client = new MockHttpClient(new MockResponse('', ['error' => 'Discord is down']));

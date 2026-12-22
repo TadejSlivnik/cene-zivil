@@ -17,6 +17,7 @@ use App\Tests\Support\FakeShopSync;
 use App\Tests\Support\ProductFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Monolog\Handler\TestHandler;
+use Monolog\Level;
 use Monolog\Logger;
 use Monolog\Processor\PsrLogMessageProcessor;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -77,6 +78,15 @@ final class SyncRunTest extends KernelTestCase
         self::assertCount(2, $sent);
         self::assertNull($sent[0]->last(DelayStamp::class), 'the first batch runs right away');
         self::assertSame(SyncBatchHandler::DELAY_MS, $sent[1]->last(DelayStamp::class)?->getDelay());
+    }
+
+    public function testShopCanAskForALongerPause(): void
+    {
+        $failing = array_fill(0, SyncBatchHandler::MAX_ATTEMPTS, new \RuntimeException('Too many requests'));
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([], 1), 1 => $failing, 2 => new SyncBatch([], null)], delayMs: 45_000));
+
+        $delays = array_map(static fn (Envelope $envelope): ?int => $envelope->last(DelayStamp::class)?->getDelay(), $this->transport()->getSent());
+        self::assertSame([null, 45_000, SyncBatchHandler::RETRY_DELAY_MS, SyncBatchHandler::RETRY_DELAY_MS, 45_000], $delays, 'also after a skipped batch');
     }
 
     public function testUnchangedPriceDoesNotAddHistoryButOtherFieldsUpdate(): void
@@ -265,7 +275,29 @@ final class SyncRunTest extends KernelTestCase
 
         self::assertSame(SyncRunStatus::Completed, $run->getStatus());
         self::assertNull($this->findProduct(Product::SOURCE_DM, 'dm-stale')->getDeletedAt(), 'its category may be the skipped one');
-        self::assertTrue($this->logs->hasWarningThatContains('Sync dm: stale products were not deleted, because 1 batches were skipped'));
+        self::assertTrue($this->logs->hasWarningThatContains("Sync dm: the run completed without deleting stale products, skipped batches: 1\nCursor 0: Category gone"));
+        self::assertCount(1, array_filter($this->logs->getRecords(), static fn ($record): bool => $record->level->value >= Level::Error->value), 'the skipped batch is not reported twice');
+    }
+
+    public function testCompletedRunReportsAllItsSkippedBatchesInOneError(): void
+    {
+        $sync = new FakeShopSync(Product::SOURCE_DM, [
+            0 => array_fill(0, SyncBatchHandler::MAX_ATTEMPTS, new \RuntimeException('Category gone')),
+            1 => new SyncBatch([$this->item()], 2),
+            2 => array_fill(0, SyncBatchHandler::MAX_ATTEMPTS, new \RuntimeException("Long error\n".str_repeat('č', 1000))),
+            3 => array_fill(0, SyncBatchHandler::MAX_ATTEMPTS, new \RuntimeException("Invalid UTF-8 \xC4")),
+            4 => new SyncBatch([], null),
+        ], deleteProductsOlderThanDays: null); // also for a shop whose products are never deleted
+
+        $run = $this->runSync($sync);
+
+        self::assertSame(SyncRunStatus::Completed, $run->getStatus());
+        self::assertTrue($this->logs->hasError(
+            "Sync dm: the run completed without deleting stale products, skipped batches: 3\n"
+            ."Cursor 0: Category gone\n"
+            .'Cursor 2: Long error '.str_repeat('č', 188)."…\n"
+            .'Cursor 3: Invalid UTF-8 ?',
+        ));
     }
 
     public function testRunIsAbortedAfterTooManySkippedBatchesInARow(): void
@@ -278,7 +310,7 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame([0, 0, 0, 1, 1, 1, 2, 2, 2], $sync->fetched);
         self::assertSame(SyncRunStatus::Aborted, $run->getStatus());
         self::assertSame(SyncBatchHandler::MAX_CONSECUTIVE_SKIPS, $run->getSkippedBatches());
-        self::assertTrue($this->logs->hasErrorThatContains('Sync hofer: aborted after 3 skipped batches in a row'));
+        self::assertTrue($this->logs->hasErrorThatContains("Sync hofer: aborted after 3 skipped batches in a row\nCursor 0: Service Unavailable\nCursor 1: Service Unavailable\nCursor 2: Service Unavailable"));
 
         $skips = array_filter($this->logs->getRecords(), static fn ($record): bool => str_contains($record->message, 'skipped a batch'));
         self::assertCount(3, $skips);

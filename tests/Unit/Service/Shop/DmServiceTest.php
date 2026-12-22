@@ -5,19 +5,25 @@ namespace App\Tests\Unit\Service\Shop;
 use App\Entity\Product;
 use App\Service\DmService;
 use App\Tests\Support\Fixtures;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
+use Monolog\Processor\PsrLogMessageProcessor;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 final class DmServiceTest extends TestCase
 {
     use AssertsNormalizedItems;
 
-    private function service(array $response)
+    private function service(array $response, LoggerInterface $logger = new NullLogger())
     {
-        return new class($response) extends DmService {
+        return new class($response, $logger) extends DmService {
             public array $requestedUrls = [];
 
-            public function __construct(private array $response)
+            public function __construct(private array $response, LoggerInterface $logger)
             {
+                parent::__construct($logger);
             }
 
             public function getJson(string $url): array
@@ -62,17 +68,35 @@ final class DmServiceTest extends TestCase
         self::assertEqualsWithDelta(5.0, $items[2]['unitPrice'], 0.000001);
     }
 
+    public function testSearchesAPriceRange(): void
+    {
+        $service = $this->service(Fixtures::json('shops/dm.json'));
+        $service->getProductsData('010000');
+        $service->getProductsData('010000', null, 3);
+        $service->getProductsData('010000', 3, 5);
+
+        self::assertStringNotContainsString('price.value', $service->requestedUrls[0]);
+        self::assertStringEndsWith('&price.value.to=3', $service->requestedUrls[1]);
+        self::assertStringEndsWith('&price.value.from=3&price.value.to=5', $service->requestedUrls[2]);
+    }
+
+    public function testReportsProductsThatDmDidNotReturn(): void
+    {
+        $logs = new TestHandler();
+        $logger = new Logger('test', [$logs], [new PsrLogMessageProcessor()]);
+        $response = Fixtures::json('shops/dm.json');
+
+        $this->service($response, $logger)->getProductsData('010000');
+        self::assertSame([], $logs->getRecords(), 'DM returned all 3 products');
+
+        $items = $this->service(['count' => 1200] + $response, $logger)->getProductsData('010000', null, 3);
+        self::assertCount(3, $items, 'the returned products are kept');
+        self::assertTrue($logs->hasError("Sync dm: DM returned only a part of the products, split the price range in DmSync\nCategory 010000, price any to 3: 3 of 1200"));
+    }
+
     public function testDiscountedProductKeepsRegularPrice(): void
     {
         $items = $this->service(Fixtures::json('shops/dm.json'))->getProductsData('020000');
-
-        if (null === $items[1]['discount']) {
-            self::markTestIncomplete(
-                'Known bug: DM sends the old price in tileData.price.price.previous.value, '
-                .'but DmService reads trackingData.price.previous, which DM never sends (trackingData.price is a number). '
-                .'DM discounts are therefore never recorded.'
-            );
-        }
 
         self::assertSame(2.45, $items[1]['price']);
         self::assertSame(3.65, $items[1]['regularPrice']);

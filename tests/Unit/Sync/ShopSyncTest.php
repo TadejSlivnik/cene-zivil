@@ -50,12 +50,33 @@ final class ShopSyncTest extends TestCase
         self::assertNull(SyncBatch::fromPage([1], 3, 2, pageCount: 1)->nextCursor);
     }
 
-    public function testDmFetchesItsCategoriesInOrder(): void
+    public function testDmSearchesCoverEveryPriceOfEveryCategory(): void
     {
-        $dm = $this->createMock(DmService::class);
-        $dm->expects(self::once())->method('getProductsData')->with('010000')->willReturn([]);
+        $searches = [];
+        $dm = $this->createStub(DmService::class);
+        $dm->method('getProductsData')->willReturnCallback(static function (string $category, ?int $from, ?int $to) use (&$searches): array {
+            $searches[$category][] = [$from, $to];
 
-        self::assertSame(1, (new DmSync($dm))->fetch(0)->nextCursor);
+            return [];
+        });
+
+        $sync = new DmSync($dm);
+        for ($cursor = 0; null !== $cursor; $cursor = $sync->fetch($cursor)->nextCursor) {
+        }
+
+        self::assertEqualsCanonicalizing(
+            ['010000', '020000', '030000', '040000', '050000', '060000', '070000', '110000'],
+            array_map(strval(...), array_keys($searches)),
+        );
+        self::assertGreaterThan(1, count($searches['010000']));
+        foreach ($searches as $category => $ranges) {
+            self::assertNull($ranges[0][0], "category $category starts without a lowest price");
+            self::assertNull(end($ranges)[1], "category $category ends without a highest price");
+            foreach (array_slice($ranges, 1) as $i => [$from, $to]) {
+                self::assertSame($ranges[$i][1], $from, "category $category has no gap between its ranges");
+                self::assertTrue(null === $to || $from < $to, "category $category has its limits in ascending order");
+            }
+        }
     }
 
     public function testLidlPagesStartAtOne(): void

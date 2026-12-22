@@ -2,6 +2,7 @@
 
 namespace App\Tests\Support;
 
+use App\Sync\MessageHandler\SyncBatchHandler;
 use App\Sync\ShopSync;
 use App\Sync\SyncBatch;
 
@@ -22,6 +23,7 @@ final class FakeShopSync implements ShopSync
         private readonly string $source,
         private array $batches,
         private readonly ?int $deleteProductsOlderThanDays = 3,
+        private readonly int $delayMs = SyncBatchHandler::DELAY_MS,
     ) {
     }
 
@@ -47,6 +49,11 @@ final class FakeShopSync implements ShopSync
         }
 
         return $result;
+    }
+
+    public function getDelayMs(): int
+    {
+        return $this->delayMs;
     }
 
     public function getDeleteProductsOlderThanDays(): ?int

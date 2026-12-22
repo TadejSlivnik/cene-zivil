@@ -4,6 +4,7 @@ namespace App\Sync\Shop;
 
 use App\Entity\Product;
 use App\Service\MercatorService;
+use App\Sync\MessageHandler\SyncBatchHandler;
 use App\Sync\ShopSync;
 use App\Sync\SyncBatch;
 
@@ -50,6 +51,11 @@ final class MercatorSync implements ShopSync
     public function fetch(int $cursor): SyncBatch
     {
         return SyncBatch::fromList(self::CATEGORIES, $cursor, $this->mercatorService->getProductsData(...));
+    }
+
+    public function getDelayMs(): int
+    {
+        return SyncBatchHandler::DELAY_MS;
     }
 
     public function getDeleteProductsOlderThanDays(): int
