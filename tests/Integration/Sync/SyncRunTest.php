@@ -174,6 +174,25 @@ final class SyncRunTest extends KernelTestCase
         self::assertNull($this->findProduct(Product::SOURCE_LIDL, 'l-stale')->getDeletedAt(), 'other shops are untouched');
     }
 
+    public function testUnchangedProductSeenAgainIsNotSoftDeleted(): void
+    {
+        $fields = ['source' => Product::SOURCE_HOFER, 'productId' => 'h-1', 'title' => 'Mleko 1 l', 'url' => 'https://www.hofer.si/p/1'];
+        // Both timestamps must differ from the sync's own, or Doctrine sees no change and never bumps updated_at.
+        // updated_at is set on the managed entity, not with backdate(), so Doctrine's snapshot of it is old too.
+        $product = $this->createProduct([...$fields, 'priceUpdatedAt' => new \DateTime('-40 days')]);
+        $updatedAt = new \ReflectionProperty($product, 'updatedAt');
+        $updatedAt->setValue($product, new \DateTime('-40 days'));
+        $this->getEntityManager()->flush();
+
+        // every field as createProduct() stored it, so only the sync itself can refresh updated_at
+        $item = $this->item([...$fields, 'price' => 1.00, 'regularPrice' => 1.00, 'discount' => null, 'unit' => 'kos', 'unitPrice' => 1.00, 'unitQuantity' => 1, 'ean' => null]);
+        $this->runSync(new FakeShopSync(Product::SOURCE_HOFER, [0 => new SyncBatch([$item], null)], deleteProductsOlderThanDays: 30));
+
+        $product = $this->findProduct(Product::SOURCE_HOFER, 'h-1');
+        self::assertNull($product->getDeletedAt(), 'a product seen again is not stale, even with no field changed');
+        self::assertSame(0, $this->historyCount($product), 'the price did not change');
+    }
+
     public function testShopWithoutDeleteDaysNeverSoftDeletes(): void
     {
         $stale = $this->createProduct(['source' => Product::SOURCE_DM, 'productId' => 'dm-stale']);
