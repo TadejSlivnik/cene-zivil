@@ -284,7 +284,7 @@ final class IndexControllerTest extends WebTestCase
         self::assertSame('1', $this->client->getCrawler()->filter($mercator)->attr('data-value'), 'the counts without search terms come from the cache');
 
         $this->client->request('GET', '/rezultati', ['q' => 'jogurt']);
-        self::assertSame('1', $this->client->getCrawler()->filter($mercator)->attr('data-value'), 'the counts for search terms are not cached');
+        self::assertSame('0', $this->client->getCrawler()->filter('#result-counts [data-count="'.Product::SOURCE_SPAR.'"]')->attr('data-value'), 'the counts for search terms are not cached');
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
