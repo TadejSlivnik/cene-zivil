@@ -35,11 +35,11 @@ A push to `master` deploys to production: a webhook runs `deploy.sh`, which migr
 ## Tests
 
 - `tests/Unit` never uses the network: shop parsing runs against `tests/Fixtures/shops/*`. `tests/Functional` covers the controller, `tests/Integration` the sync runs (`tests/Support/FakeShopSync`), commands and schedule.
-- The database settings are in `.env.test`; override them in `.env.test.local`. Each test's transaction is rolled back.
+- The database settings are in `.env.test`. `doctrine.yaml` appends `_test` and the `TEST_TOKEN` environment variable to the database name: with `TEST_TOKEN=_abc` the tests use `cene_zivil_test_abc`. Each test's transaction is rolled back.
 - Functional tests need `public/build`: run `npm run build` first.
 - Create products with `tests/Support/ProductFactory`, and set `created_at`/`updated_at` with its `backdate()`.
 - A service can only be replaced in the test container before it is first used.
-- **Seed data:** run `php bin/console app:seed` (dev and test only) only when a change needs screenshots of pages that show products and the database has none. It needs an empty, migrated database of your own.
+- **Seed data:** run `app:seed` (dev and test only) only when a change needs screenshots of pages that show products and the database has none. It needs an empty, migrated database of your own: with `TEST_TOKEN` exported, run `php bin/console --env=test doctrine:database:create --if-not-exists`, then `php bin/console --env=test doctrine:migrations:migrate --no-interaction`, then `php bin/console --env=test app:seed`. Without `--env=test` it fills the database that `.env` names.
 
 ## Where things start
 
