@@ -109,6 +109,14 @@ final class TusServiceTest extends TestCase
         $service->getProductsData('Pijače', 'Voda');
     }
 
+    public function testNullSubCategoryThatWasEmptyBeforeReturnsNoItems(): void
+    {
+        $cache = new ArrayAdapter();
+        $this->service(['data' => ['getItemsForSelectedSubCategory' => ['items' => []]]], $cache)->getProductsData('A', 'B');
+
+        self::assertSame([], $this->service(['data' => ['getItemsForSelectedSubCategory' => null]], $cache)->getProductsData('A', 'B'));
+    }
+
     public function testNullSubCategoryIsAcceptedOnceItsProductsAreLongGone(): void
     {
         $clock = new MockClock();

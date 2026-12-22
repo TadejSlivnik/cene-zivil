@@ -25,6 +25,9 @@ class TusService extends AbstractShopService
     /**
      * Tuš answers null both for an empty sub-category and for one it doesn't know. A null is therefore an error while
      * the sub-category had products recently: accepting it would let the sync soft-delete them without an alert.
+     *
+     * The cost: when Tuš really empties a sub-category, its batch is skipped and reported every night until
+     * REMEMBER_PRODUCTS_DAYS pass, and a run with a skipped batch deletes none of Tuš's stale products.
      */
     public function getProductsData(string $category, string $subCategory): array
     {
