@@ -3,7 +3,6 @@
 namespace App\Tests\Seed;
 
 use App\Entity\Product;
-use App\Service\Api\GeminiApi;
 use App\Service\DmService;
 use App\Service\HoferService;
 use App\Service\LidlService;
@@ -14,7 +13,6 @@ use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 /**
  * Parses stored shop responses with the real shop services and never makes an HTTP request.
- * Tuš gets a Gemini client that throws.
  */
 final class SeedResponseParser
 {
@@ -88,18 +86,11 @@ final class SeedResponseParser
 
     private function parseTus(array $response): array
     {
-        $gemini = new class('', new ArrayAdapter()) extends GeminiApi {
-            public function apiRequest(string $query, array $jsonResponseStructure = [], ?string $imageBase64 = null, int $tries = 0)
-            {
-                throw new \LogicException('Seed responses must give every Tuš item priceEm and em: app:seed never calls Gemini.');
-            }
-        };
-
         // An in-memory cache keeps the fake Tuš session out of the app cache.
-        $service = new class($response, $gemini) extends TusService {
-            public function __construct(private array $response, GeminiApi $gemini)
+        $service = new class($response) extends TusService {
+            public function __construct(private array $response)
             {
-                parent::__construct(new ArrayAdapter(), $gemini);
+                parent::__construct(new ArrayAdapter());
             }
 
             public function curlRequest(string $url, array $data = [], array $headers = []): array

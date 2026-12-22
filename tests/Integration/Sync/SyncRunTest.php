@@ -2,7 +2,6 @@
 
 namespace App\Tests\Integration\Sync;
 
-use App\Entity\CommandQueueImage;
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use App\Entity\SyncRun;
@@ -101,6 +100,45 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame(2, $this->historyCount($product));
     }
 
+    public function testItemWithoutUnitPriceKeepsTheStoredOneWhileThePriceIsUnchanged(): void
+    {
+        $noUnitPrice = ['unit' => null, 'unitPrice' => null, 'unitQuantity' => null];
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item()], null)]));
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$noUnitPrice, 'title' => 'Šampon 300 ml NOVO'])], null)]));
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        self::assertSame('l', $product->getUnit());
+        self::assertEqualsWithDelta(8.1667, $product->getUnitPrice(), 0.000001);
+        self::assertSame(1, $product->getUnitQuantity());
+        self::assertSame('Šampon 300 ml NOVO', $product->getTitle());
+        self::assertSame(1, $this->historyCount($product));
+    }
+
+    public function testItemWithoutUnitPriceIsPricedPerPieceWhenThePriceChanges(): void
+    {
+        $noUnitPrice = ['unit' => null, 'unitPrice' => null, 'unitQuantity' => null];
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item()], null)]));
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$noUnitPrice, 'price' => 1.99, 'discount' => 19])], null)]));
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        self::assertSame('kos', $product->getUnit());
+        self::assertEqualsWithDelta(1.99, $product->getUnitPrice(), 0.000001);
+        self::assertSame(1, $product->getUnitQuantity());
+        self::assertSame(2, $this->historyCount($product));
+    }
+
+    public function testNewItemWithoutUnitPriceIsPricedPerPiece(): void
+    {
+        $noUnitPrice = ['unit' => null, 'unitPrice' => null, 'unitQuantity' => null];
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item($noUnitPrice)], null)]));
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        self::assertSame('kos', $product->getUnit());
+        self::assertEqualsWithDelta(2.45, $product->getUnitPrice(), 0.000001);
+        self::assertSame(1, $product->getUnitQuantity());
+        self::assertSame(1, $this->historyCount($product));
+    }
+
     public function testDuplicateItemsInOneBatchAreHandledOnce(): void
     {
         $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item(), $this->item(['price' => 9.99])], null)]));
@@ -117,18 +155,6 @@ final class SyncRunTest extends KernelTestCase
         $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item()], null)]));
 
         self::assertNull($this->findProduct(Product::SOURCE_DM, 'dm-1')->getDeletedAt());
-    }
-
-    public function testProductWithEanImageButNoEanIsQueuedForGemini(): void
-    {
-        $item = $this->item(['source' => Product::SOURCE_SPAR, 'productId' => 'spar-1', 'ean' => null, 'eanImage' => 'https://cdn.spar.si/1.jpg']);
-
-        $this->runSync(new FakeShopSync(Product::SOURCE_SPAR, [0 => new SyncBatch([$item], null)]));
-
-        $queue = $this->getEntityManager()->getRepository(CommandQueueImage::class)->findAll();
-        self::assertCount(1, $queue);
-        self::assertSame('https://cdn.spar.si/1.jpg', $queue[0]->getImageUrl());
-        self::assertSame('spar-1', $queue[0]->getProduct()->getProductId());
     }
 
     public function testCompletedRunSoftDeletesOnlyTheShopsStaleProducts(): void
@@ -265,10 +291,11 @@ final class SyncRunTest extends KernelTestCase
 
     public function testBatchFailingToStoreIsRetriedAndThenSkipped(): void
     {
-        // the over-long title fails the flush that queues the image, which closes the entity manager
-        $unstorable = $this->item(['productId' => 'dm-bad', 'title' => str_repeat('a', 300), 'ean' => null, 'eanImage' => 'https://www.dm.si/ean.jpg']);
+        // the over-long title fails the flush after ProductUpdater::DB_BATCH items, inside the item's try, which closes the entity manager
+        $unstorable = $this->item(['productId' => 'dm-bad', 'title' => str_repeat('a', 300)]);
+        $fillers = array_map(fn (int $i) => $this->item(['productId' => 'dm-'.$i]), range(2, ProductUpdater::DB_BATCH));
         $sync = new FakeShopSync(Product::SOURCE_DM, [
-            0 => new SyncBatch([$unstorable, $this->item(['productId' => 'dm-2'])], 1),
+            0 => new SyncBatch([$unstorable, ...$fillers], 1),
             1 => new SyncBatch([$this->item()], null),
         ]);
 

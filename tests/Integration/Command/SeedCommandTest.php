@@ -2,7 +2,6 @@
 
 namespace App\Tests\Integration\Command;
 
-use App\Entity\CommandQueueImage;
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use App\Sync\ProductUpdater;
@@ -51,8 +50,6 @@ final class SeedCommandTest extends KernelTestCase
 
         $changed = $em->getConnection()->fetchFirstColumn('SELECT product_id FROM product_price_history GROUP BY product_id HAVING COUNT(*) >= 2');
         self::assertNotEmpty($changed, 'some products changed price');
-
-        self::assertSame(0, $em->getRepository(CommandQueueImage::class)->count([]), 'no images are queued');
     }
 
     public function testSeedsACrossShopCatalog(): void

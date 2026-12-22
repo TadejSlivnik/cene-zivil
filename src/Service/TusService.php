@@ -3,7 +3,6 @@
 namespace App\Service;
 
 use App\Entity\Product;
-use App\Service\Api\GeminiApi;
 use Psr\Cache\CacheItemPoolInterface;
 
 class TusService extends AbstractShopService
@@ -15,12 +14,10 @@ class TusService extends AbstractShopService
     protected $sessionId;
 
     protected CacheItemPoolInterface $cache;
-    protected GeminiApi $geminiApi;
 
-    public function __construct(CacheItemPoolInterface $cache, GeminiApi $geminiApi)
+    public function __construct(CacheItemPoolInterface $cache)
     {
         $this->cache = $cache;
-        $this->geminiApi = $geminiApi;
     }
 
     public function getProductsData(string $category, string $subCategory): array
@@ -59,36 +56,12 @@ class TusService extends AbstractShopService
             }
 
             $price = $item['discountedPrice'] ?? $item['price'];
-            $unit = $item['em'];
-            $unitPrice = $item['priceEm'];
-
-            if (!$unitPrice) {
-                $res = $this->geminiApi->apiRequest(
-                    'Calculate unit price (priceEm) from data, if you can. Data: '.json_encode($item),
-                    [
-                        'type' => 'OBJECT',
-                        'properties' => ['priceEm' => ['type' => 'number', 'format' => 'double']],
-                        'required' => ['priceEm'],
-                    ]
-                );
-                $res = $res[0]['priceEm'] ?? null;
-                $unitPrice = $res ?? $price;
+            if ($item['priceEm'] && $item['em']) {
+                [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($item['em'], $item['priceEm'], $price);
+            } else {
+                // Tuš leaves priceEm or em empty for some items: ProductUpdater keeps the stored unit price or prices them per piece
+                $unit = $unitQuantity = $unitPrice = null;
             }
-
-            if (!$unit) {
-                $res = $this->geminiApi->apiRequest(
-                    'Return the unit base (em) from data, if you can. Data: '.json_encode($item),
-                    [
-                        'type' => 'OBJECT',
-                        'properties' => ['em' => ['type' => 'string']],
-                        'required' => ['em'],
-                    ]
-                );
-                $res = $res[0]['em'] ?? null;
-                $unit = $res ?? 'kos';
-            }
-
-            [$unit, $unitQuantity, $unitPrice] = $this->unitPriceCalculation($unit, $unitPrice, $price);
 
             $regularPrice = $item['price'] ?: $price;
 

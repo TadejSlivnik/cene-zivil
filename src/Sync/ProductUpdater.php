@@ -2,7 +2,6 @@
 
 namespace App\Sync;
 
-use App\Entity\CommandQueueImage;
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,6 +44,8 @@ class ProductUpdater
                     $product = $this->em->getRepository(Product::class)->findOneBy(['source' => $item['source'], 'title' => $item['title']]);
                 }
 
+                $item = $this->withUnitPrice($product, $item);
+
                 // product price changed or is new product
                 $productPriceChanged = $this->productPriceChanged($product, $item);
                 if (!$product instanceof Product) {
@@ -71,22 +72,6 @@ class ProductUpdater
 
                 if (isset($item['ean']) && $item['ean']) {
                     $product->setEan($item['ean']);
-                } elseif (!$product->getEan() && isset($item['eanImage']) && $item['eanImage']) {
-                    $this->em->flush();
-
-                    $commandQueueImage = $this->em->getRepository(CommandQueueImage::class)->findOneBy(['product' => $product, 'completedAt' => null]);
-                    if (!$commandQueueImage instanceof CommandQueueImage) {
-                        $commandQueueImage = new CommandQueueImage();
-                        $commandQueueImage->setProduct($product);
-                        $commandQueueImage->setImageUrl($item['eanImage']);
-                        $this->em->persist($commandQueueImage);
-                    } else {
-                        $commandQueueImage->setImageUrl($item['eanImage']);
-                    }
-
-                    $this->em->flush();
-                    $this->em->clear();
-                    $k = 0;
                 }
 
                 if (0 === ++$k % static::DB_BATCH) {
@@ -108,6 +93,29 @@ class ProductUpdater
 
         $this->em->flush();
         $this->em->clear();
+    }
+
+    /**
+     * An item without a unit price (unit, unitPrice and unitQuantity null) keeps the product's stored unit price while its
+     * price is unchanged, and is priced per piece otherwise: a stored unit price belongs to the price it was stored with.
+     */
+    private function withUnitPrice(?Product $product, array $item): array
+    {
+        if (null !== ($item['unitPrice'] ?? null)) {
+            return $item;
+        }
+
+        if ($product instanceof Product && $this->normalizePrice($product->getPrice()) === $this->normalizePrice($item['price'])) {
+            $item['unit'] = $product->getUnit();
+            $item['unitPrice'] = $product->getUnitPrice();
+            $item['unitQuantity'] = $product->getUnitQuantity();
+        } else {
+            $item['unit'] = 'kos';
+            $item['unitPrice'] = $item['price'];
+            $item['unitQuantity'] = 1;
+        }
+
+        return $item;
     }
 
     /**

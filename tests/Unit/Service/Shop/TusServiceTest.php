@@ -3,7 +3,6 @@
 namespace App\Tests\Unit\Service\Shop;
 
 use App\Entity\Product;
-use App\Service\Api\GeminiApi;
 use App\Service\TusService;
 use App\Tests\Support\Fixtures;
 use PHPUnit\Framework\TestCase;
@@ -13,15 +12,15 @@ final class TusServiceTest extends TestCase
 {
     use AssertsNormalizedItems;
 
-    private function service(array $itemsResponse, GeminiApi $gemini)
+    private function service(array $itemsResponse)
     {
-        return new class(new ArrayAdapter(), $gemini, $itemsResponse) extends TusService {
+        return new class(new ArrayAdapter(), $itemsResponse) extends TusService {
             /** @var list<array{operation: string, headers: array}> */
             public array $requests = [];
 
-            public function __construct(ArrayAdapter $cache, GeminiApi $gemini, private array $itemsResponse)
+            public function __construct(ArrayAdapter $cache, private array $itemsResponse)
             {
-                parent::__construct($cache, $gemini);
+                parent::__construct($cache);
             }
 
             public function curlRequest(string $url, array $data = [], array $headers = []): ?array
@@ -40,12 +39,7 @@ final class TusServiceTest extends TestCase
 
     public function testParsesSubCategoryAndSendsSessionHeaders(): void
     {
-        $gemini = $this->createMock(GeminiApi::class);
-        $gemini->expects(self::exactly(2))->method('apiRequest')->willReturnCallback(
-            fn (string $query) => str_starts_with($query, 'Calculate unit price') ? [['priceEm' => 0.39]] : [['em' => 'l']]
-        );
-
-        $service = $this->service(Fixtures::json('shops/tus.json'), $gemini);
+        $service = $this->service(Fixtures::json('shops/tus.json'));
         $items = $service->getProductsData('Pijače', 'Voda');
 
         $last = end($service->requests);
@@ -69,18 +63,16 @@ final class TusServiceTest extends TestCase
             'productId' => 'a1',
         ], $items[0]);
 
-        // missing unit price and unit are filled in by Gemini
-        self::assertSame('l', $items[1]['unit']);
-        self::assertEqualsWithDelta(0.39, $items[1]['unitPrice'], 0.000001);
+        // an item with no priceEm or em leaves its unit price to ProductUpdater
+        self::assertNull($items[1]['unit']);
+        self::assertNull($items[1]['unitPrice']);
+        self::assertNull($items[1]['unitQuantity']);
         self::assertNull($items[1]['discount']);
     }
 
     public function testApiVersionAndSessionAreCachedAcrossCalls(): void
     {
-        $gemini = $this->createStub(GeminiApi::class);
-        $gemini->method('apiRequest')->willReturn([]);
-
-        $service = $this->service(Fixtures::json('shops/tus.json'), $gemini);
+        $service = $this->service(Fixtures::json('shops/tus.json'));
         $service->getProductsData('A', 'B');
         $service->getProductsData('A', 'C');
 
@@ -94,13 +86,13 @@ final class TusServiceTest extends TestCase
     {
         $response = ['data' => ['getItemsForSelectedSubCategory' => ['items' => []]]];
 
-        self::assertSame([], $this->service($response, $this->createStub(GeminiApi::class))->getProductsData('A', 'B'));
+        self::assertSame([], $this->service($response)->getProductsData('A', 'B'));
     }
 
     public function testEmptyResponseThrows(): void
     {
         $this->expectExceptionMessageIs('No items found for category: A / B');
 
-        $this->service([], $this->createStub(GeminiApi::class))->getProductsData('A', 'B');
+        $this->service([])->getProductsData('A', 'B');
     }
 }

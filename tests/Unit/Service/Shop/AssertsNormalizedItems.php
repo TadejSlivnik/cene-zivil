@@ -10,7 +10,7 @@ use App\Entity\Product;
 trait AssertsNormalizedItems
 {
     private const REQUIRED_KEYS = ['source', 'productId', 'title', 'url', 'price', 'regularPrice', 'discount', 'unit', 'unitPrice', 'unitQuantity'];
-    private const ALLOWED_KEYS = [...self::REQUIRED_KEYS, 'ean', 'eanImage', 'promotionEndsDate'];
+    private const ALLOWED_KEYS = [...self::REQUIRED_KEYS, 'ean', 'promotionEndsDate'];
     private const UNITS = ['kg', 'l', 'm', 'kos'];
 
     private function assertNormalizedItems(array $items): void
@@ -25,11 +25,17 @@ trait AssertsNormalizedItems
             self::assertArrayHasKey($item['source'], Product::SOURCES, $context);
             self::assertNotSame('', trim((string) $item['title']), $context);
             self::assertStringStartsWith('https://', $item['url'], $context);
-            self::assertContains($item['unit'], self::UNITS, $context);
-            self::assertIsInt($item['unitQuantity'], $context);
             self::assertGreaterThan(0, $item['price'], $context);
             self::assertGreaterThanOrEqual($item['price'], $item['regularPrice'], "$context: regular price below price");
-            self::assertGreaterThan(0, $item['unitPrice'], $context);
+            if (null === $item['unitPrice']) {
+                // the shop gave no unit price: ProductUpdater fills all three
+                self::assertNull($item['unit'], $context);
+                self::assertNull($item['unitQuantity'], $context);
+            } else {
+                self::assertContains($item['unit'], self::UNITS, $context);
+                self::assertIsInt($item['unitQuantity'], $context);
+                self::assertGreaterThan(0, $item['unitPrice'], $context);
+            }
             if (null !== ($item['discount'] ?? null)) {
                 self::assertIsInt($item['discount'], $context);
             }
