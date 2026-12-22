@@ -9,7 +9,20 @@
                 },
                 "data": {
                     "canonicalPath": "/p/pilos-polnomastno-mleko-3-5-1-l/p90000001",
-                    "lidlPlus": [],
+                    "lidlPlus": [
+                        {
+                            "price": {
+                                "price": 0.85,
+                                "oldPrice": 0.99,
+                                "discount": {
+                                    "percentageDiscount": 14
+                                },
+                                "basePrice": {
+                                    "text": "1 l = 0,85"
+                                }
+                            }
+                        }
+                    ],
                     "price": {
                         "price": 0.99,
                         "basePrice": {
@@ -98,9 +111,13 @@
                     "canonicalPath": "/p/psenicni-toast-500-g/p90000006",
                     "lidlPlus": [],
                     "price": {
-                        "price": 0.95,
+                        "price": 0.79,
+                        "oldPrice": 0.95,
+                        "discount": {
+                            "percentageDiscount": 17
+                        },
                         "basePrice": {
-                            "text": "1 kg = 1,90"
+                            "text": "1 kg = 1,58"
                         }
                     }
                 }
@@ -134,9 +151,13 @@
                     "canonicalPath": "/p/belbake-sladkor-kristal-1-kg/p90000008",
                     "lidlPlus": [],
                     "price": {
-                        "price": 0.95,
+                        "price": 0.79,
+                        "oldPrice": 0.95,
+                        "discount": {
+                            "percentageDiscount": 17
+                        },
                         "basePrice": {
-                            "text": "1 kg = 0,95"
+                            "text": "1 kg = 0,79"
                         }
                     }
                 }
@@ -188,9 +209,13 @@
                     "canonicalPath": "/p/combino-spageti-500-g/p90000011",
                     "lidlPlus": [],
                     "price": {
-                        "price": 0.75,
+                        "price": 0.59,
+                        "oldPrice": 0.75,
+                        "discount": {
+                            "percentageDiscount": 21
+                        },
                         "basePrice": {
-                            "text": "1 kg = 1,50"
+                            "text": "1 kg = 1,18"
                         }
                     }
                 }

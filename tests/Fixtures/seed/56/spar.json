@@ -23,7 +23,17 @@
                         "subQty": 0.18,
                         "isActive": true,
                         "isAvailable": true,
-                        "promotion": null
+                        "promotion": {
+                            "type": "specialPrice",
+                            "isActive": true,
+                            "endDateTime": null,
+                            "conditions": [
+                                {
+                                    "price": 0.45,
+                                    "quantity": 0
+                                }
+                            ]
+                        }
                     },
                     {
                         "sku": "900003",
@@ -34,7 +44,17 @@
                         "subQty": 0.4,
                         "isActive": true,
                         "isAvailable": true,
-                        "promotion": null
+                        "promotion": {
+                            "type": "specialPrice",
+                            "isActive": true,
+                            "endDateTime": null,
+                            "conditions": [
+                                {
+                                    "price": 4.99,
+                                    "quantity": 0
+                                }
+                            ]
+                        }
                     },
                     {
                         "sku": "900004",
@@ -111,7 +131,17 @@
                         "subQty": 1,
                         "isActive": true,
                         "isAvailable": true,
-                        "promotion": null
+                        "promotion": {
+                            "type": "specialPrice",
+                            "isActive": true,
+                            "endDateTime": null,
+                            "conditions": [
+                                {
+                                    "price": 1.99,
+                                    "quantity": 0
+                                }
+                            ]
+                        }
                     },
                     {
                         "sku": "900011",
@@ -166,7 +196,17 @@
                         "subQty": 1,
                         "isActive": true,
                         "isAvailable": true,
-                        "promotion": null
+                        "promotion": {
+                            "type": "specialPrice",
+                            "isActive": true,
+                            "endDateTime": null,
+                            "conditions": [
+                                {
+                                    "price": 3.49,
+                                    "quantity": 0
+                                }
+                            ]
+                        }
                     },
                     {
                         "sku": "900016",

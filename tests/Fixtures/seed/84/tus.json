@@ -3,7 +3,7 @@
         "getItemsForSelectedSubCategory": {
             "items": [
                 {"id": "900001", "name": "Alpsko mleko 3,5 % m.m., 1 l", "EAN": "3830099000017", "price": 1.25, "discountedPrice": null, "priceEm": 1.25, "em": "l", "percDiscount": null},
-                {"id": "900002", "name": "Jogurt navadni 3,2 % m.m., 180 g", "EAN": "3830099200002", "price": 0.49, "discountedPrice": null, "priceEm": 2.72, "em": "kg", "percDiscount": null},
+                {"id": "900002", "name": "Jogurt navadni 3,2 % m.m., 180 g", "EAN": "3830099200002", "price": 0.52, "discountedPrice": null, "priceEm": 2.89, "em": "kg", "percDiscount": null},
                 {"id": "900003", "name": "Barcaffe Classic mleta kava, 400 g", "EAN": "3830099000024", "price": 5.79, "discountedPrice": null, "priceEm": 14.48, "em": "kg", "percDiscount": null},
                 {"id": "900004", "name": "Čajno maslo, 250 g", "EAN": "3830099200004", "price": 2.89, "discountedPrice": null, "priceEm": 11.56, "em": "kg", "percDiscount": null},
                 {"id": "900005", "name": "Jajca razreda M, hlevska reja, 10 kos", "EAN": "3830099200005", "price": 2.89, "discountedPrice": null, "priceEm": 2.89, "em": "kos", "percDiscount": null},
@@ -11,7 +11,7 @@
                 {"id": "900007", "name": "Banane, 1 kg", "EAN": "3830099200007", "price": 1.49, "discountedPrice": null, "priceEm": 1.49, "em": "kg", "percDiscount": null},
                 {"id": "900008", "name": "Sladkor kristal, 1 kg", "EAN": "3830099200008", "price": 1.15, "discountedPrice": null, "priceEm": 1.15, "em": "kg", "percDiscount": null},
                 {"id": "900009", "name": "Pšenična moka tip 500, 1 kg", "EAN": "3830099200009", "price": 0.95, "discountedPrice": null, "priceEm": 0.95, "em": "kg", "percDiscount": null},
-                {"id": "900010", "name": "Sončnično olje, 1 l", "EAN": "3830099200010", "price": 2.19, "discountedPrice": null, "priceEm": 2.19, "em": "l", "percDiscount": null},
+                {"id": "900010", "name": "Sončnično olje, 1 l", "EAN": "3830099200010", "price": 2.39, "discountedPrice": null, "priceEm": 2.39, "em": "l", "percDiscount": null},
                 {"id": "900011", "name": "Barilla Spaghetti n.5, 500 g", "EAN": "3830099200011", "price": 1.19, "discountedPrice": null, "priceEm": 2.38, "em": "kg", "percDiscount": null},
                 {"id": "900012", "name": "Riž dolgozrnati, 1 kg", "EAN": "3830099200012", "price": 2.19, "discountedPrice": null, "priceEm": 2.19, "em": "kg", "percDiscount": null},
                 {"id": "900013", "name": "Radenska Classic mineralna voda, 1,5 l", "EAN": "3830099000031", "price": 0.85, "discountedPrice": null, "priceEm": 0.57, "em": "l", "percDiscount": null},

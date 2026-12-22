@@ -142,10 +142,10 @@
             "data": {
                 "name": "Pšenična moka tip 500, 1 kg",
                 "price_per_unit_base": "1kg",
-                "price_per_unit": "0.8900",
+                "price_per_unit": "0.9900",
                 "invoice_unit": "Kos",
-                "current_price": "0.8900",
-                "normal_price": "0.8900",
+                "current_price": "0.9900",
+                "normal_price": "0.9900",
                 "gtins": [
                     {
                         "gtin": "3830099100009"
@@ -176,10 +176,10 @@
             "data": {
                 "name": "Barilla Spaghetti n.5, 500 g",
                 "price_per_unit_base": "1kg",
-                "price_per_unit": "2.3800",
+                "price_per_unit": "2.5800",
                 "invoice_unit": "Kos",
-                "current_price": "1.1900",
-                "normal_price": "1.1900",
+                "current_price": "1.2900",
+                "normal_price": "1.2900",
                 "gtins": [
                     {
                         "gtin": "3830099100011"
