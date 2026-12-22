@@ -169,6 +169,9 @@ class ProductUpdater
             || $product->getDiscount() !== $item['discount'];
     }
 
+    /**
+     * A price as a string with 6 decimals, the scale of the price columns, so that prices compare with ===.
+     */
     public function normalizePrice($price)
     {
         // 6 decimal places for price

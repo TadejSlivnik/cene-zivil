@@ -9,8 +9,8 @@ use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
- * Runs the command as `php bin/console <command>` in a new process, like cron did, instead of inside the long-running
- * scheduler worker: commands then start with a fresh container, Doctrine connection and memory, and a command that
+ * Runs the command as `php bin/console <command>` in a new process, not inside the long-running scheduler worker:
+ * commands then start with a fresh container, Doctrine connection and memory, and a command that
  * crashes or keeps its lock after an exception cannot take the worker down with it.
  *
  * A failure is logged (and so reported to Discord in prod) but not thrown: the command logs its own exception, and

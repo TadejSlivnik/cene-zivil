@@ -11,7 +11,7 @@ use Symfony\Component\Scheduler\ScheduleProviderInterface;
 use Symfony\Contracts\Cache\CacheInterface;
 
 /**
- * Replaces the production crontab. Run by `messenger:consume scheduler_default async` (see
+ * The production schedule. Run by `messenger:consume scheduler_default async` (see
  * deploy/cene-zivil-scheduler.service), in PHP's default timezone.
  */
 #[AsSchedule]

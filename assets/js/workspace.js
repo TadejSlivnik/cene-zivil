@@ -1,4 +1,5 @@
-// Search workspace: filters apply in place by swapping the server-rendered #results fragment.
+// Search workspace: the store and discount filters and the sort live in the URL and apply in place, by swapping the
+// server-rendered #results fragment (/rezultati, IndexController::results()).
 
 import { closeOnBackdropClick } from './dialog.js';
 

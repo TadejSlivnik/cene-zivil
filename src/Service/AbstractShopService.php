@@ -2,6 +2,18 @@
 
 namespace App\Service;
 
+/**
+ * Fetches a shop's API or HTML and normalizes each product into a plain array, which ProductUpdater stores.
+ *
+ * Every service returns items with these keys:
+ *  - source: a Product::SOURCE_* constant
+ *  - productId, title, url
+ *  - price, regularPrice, and discount in percent (see getDiscount())
+ *  - unit, unitPrice, unitQuantity: see unitPriceCalculation(). All three are null when the shop gives no unit price
+ *    (see ProductUpdater::withUnitPrice())
+ *  - ean (optional): in the format of parseEan()
+ *  - promotionEndsDate (optional): a \DateTime or null
+ */
 abstract class AbstractShopService
 {
     /** Seconds to wait for a shop's server to accept the connection. */
@@ -75,6 +87,10 @@ abstract class AbstractShopService
         return $price;
     }
 
+    /**
+     * Turns a comma-separated list of EANs into Product.ean's format: wrapped in commas (",123,456,"), without invalid
+     * codes. The search finds an EAN by matching "%,term,%".
+     */
     public function parseEan(?string $ean): ?string
     {
         if (!$ean) {
@@ -96,11 +112,17 @@ abstract class AbstractShopService
         return $ean;
     }
 
+    /** Discount in whole percent, null when the price is not below the regular price. */
     public function getDiscount(float $price, float $regularPrice): ?int
     {
         return $regularPrice > $price ? (int) round(100 - ($price * 100 / $regularPrice)) : null;
     }
 
+    /**
+     * Converts a shop's unit price to a price per kg, l, m or kos (piece). An unknown unit is priced per piece.
+     *
+     * @return array{string, int, float} unit, unitQuantity, unitPrice
+     */
     public function unitPriceCalculation(string $unitBase, float $unitPrice, float $price): array
     {
         $unitBase = strtolower(str_replace([' '], '', $unitBase));

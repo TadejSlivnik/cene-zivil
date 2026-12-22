@@ -26,6 +26,7 @@ class Product
     public const SOURCE_SPAR = 'spar';
     public const SOURCE_DM = 'dm';
     public const SOURCE_TUS = 'tus';
+    /** Display names; also the stores of the homepage's store filter, in this order. */
     public const SOURCES = [
         self::SOURCE_DM => 'dm',
         self::SOURCE_HOFER => 'HOFER',
@@ -38,6 +39,7 @@ class Product
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     protected $productId;
 
+    /** One or more EANs wrapped in commas (",123,456,"), built by AbstractShopService::parseEan(). */
     #[ORM\Column(type: 'string', length: 1024, nullable: true)]
     protected $ean;
 

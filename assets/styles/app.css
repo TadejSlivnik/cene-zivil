@@ -1,11 +1,12 @@
 /* Only scan files that actually use classes; the default scans the whole repository,
-   so unrelated files (tests, docs) would change the built CSS. */
+   so unrelated files (tests, docs) would change the built CSS. Classes used anywhere else need their own @source. */
 @import "tailwindcss" source(none);
 @source "../../templates";
 @source "../app.js";
 @source "../js";
 
 @theme {
+  /* The mobile layout is max-width: 650px. The media queries below and in assets/js repeat the number. */
   --breakpoint-wide: 651px;
 }
 

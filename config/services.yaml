@@ -32,7 +32,7 @@ services:
 
     gedmo.listener.softdeleteable:
         class: Gedmo\SoftDeleteable\SoftDeleteableListener
-        # DoctrineBundle 3 no longer supports doctrine.event_subscriber: tag each subscribed event
+        # DoctrineBundle 3 has no doctrine.event_subscriber tag: tag each subscribed event
         tags:
             - { name: doctrine.event_listener, event: loadClassMetadata, connection: default }
             - { name: doctrine.event_listener, event: onFlush, connection: default }

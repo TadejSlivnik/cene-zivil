@@ -17,7 +17,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  *
  * Imports tests/Fixtures/seed/<days ago>/<source>.json, oldest first, through SeedResponseParser and
  * ProductUpdater::updateProducts(), so rows match what a real sync writes. Gedmo stamps created_at/updated_at
- * on flush, so each snapshot's new rows are backdated with SQL afterwards.
+ * on flush, so each snapshot's new rows are backdated with SQL afterwards. The files in tests/Fixtures/shops are not
+ * seed data: they hold parser edge cases.
  *
  * It refuses to run when product has any row (soft-deleted included) and has no wipe mode. The whole import is
  * one transaction, so a failure leaves the database empty and the command can be run again.

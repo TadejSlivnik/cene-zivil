@@ -15,7 +15,11 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 /**
  * Automatically calculates memory usage, running duration and locks the command if another instance is running ($mode).
  *
- * Use function "executeCommand" instead of "execute".
+ * Use function "executeCommand" instead of "execute". Set the name with #[AsCommand] or with setName() before
+ * parent::__construct(): Symfony 7 ignores `protected static $defaultName`.
+ *
+ * An uncaught exception is logged as critical (in dev it is dumped with dd()) and leaves the lock held until the
+ * process ends, so run these commands in a process of their own (see RunScheduledCommandHandler).
  *
  * Helper functions: "getProgressBar".
  */

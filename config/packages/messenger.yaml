@@ -22,4 +22,5 @@ when@test:
     framework:
         messenger:
             transports:
+                # read queued messages with getSent(): get() hides the delayed ones
                 async: 'in-memory://'
