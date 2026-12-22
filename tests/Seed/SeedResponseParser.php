@@ -55,16 +55,7 @@ final class SeedResponseParser
                     return $this->response;
                 }
             })->getProductsData('seed'),
-            Product::SOURCE_SPAR => (new class($response) extends SparService {
-                public function __construct(private array $response)
-                {
-                }
-
-                public function getJson(string $url): array
-                {
-                    return $this->response;
-                }
-            })->getProductsData('seed'),
+            Product::SOURCE_SPAR => $this->parseSpar($response),
             Product::SOURCE_TUS => $this->parseTus($response),
             default => throw new \InvalidArgumentException(sprintf('No seed parser for source "%s".', $source)),
         };
@@ -84,6 +75,29 @@ final class SeedResponseParser
         };
 
         return $service->parseItems($service->getPage(1));
+    }
+
+    private function parseSpar(array $response): array
+    {
+        // An in-memory cache keeps the fake API key out of the app cache.
+        $service = new class($response) extends SparService {
+            public function __construct(private array $response)
+            {
+                parent::__construct(new ArrayAdapter());
+            }
+
+            public function curlRequest(string $url, array $data = [], array $headers = []): array
+            {
+                return $this->response;
+            }
+
+            protected function getHomePage(): string
+            {
+                return '"dplApiKey":"seed"';
+            }
+        };
+
+        return $service->getProductsData('seed');
     }
 
     private function parseTus(array $response): array

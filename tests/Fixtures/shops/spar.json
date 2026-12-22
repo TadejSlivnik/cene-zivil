@@ -1,32 +1,136 @@
 {
-    "hits": [
-        {
-            "id": "504441",
-            "masterValues": {
-                "title": "Jogurt navadni 3,2 %, 180 g",
-                "product-number": "504441",
-                "price": 0.69,
-                "best-price": 0.55,
-                "regular-price": 0.69,
-                "price-per-unit": "3,06 € / 1 kg",
-                "price-per-unit-number": 3.06,
-                "image-url": "https://cdn.spar.si/images/504441.jpg"
+    "data": {
+        "getProductsByCategory": {
+            "category": {
+                "products": [
+                    {
+                        "sku": "593392",
+                        "name": "ALPSKO MLEKO BREZ LAKTOZE 3,5%M.M. LAHKOTEN DAN, 6X1L",
+                        "price": 11.79,
+                        "ean": [
+                            "3838800064772",
+                            "13838800064779"
+                        ],
+                        "subUnit": "L",
+                        "subQty": 6,
+                        "isActive": true,
+                        "isAvailable": true,
+                        "promotion": {
+                            "type": "specialPrice",
+                            "isActive": true,
+                            "endDateTime": "2027-03-02T22:59:59.000+00:00",
+                            "conditions": [
+                                {
+                                    "price": 9.39,
+                                    "quantity": 0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "sku": "678329",
+                        "name": "BELA ŽEMLJA, SPAR, 60G",
+                        "price": 0.22,
+                        "ean": [
+                            "3831001859369",
+                            "3831001876250"
+                        ],
+                        "subUnit": "KG",
+                        "subQty": 0.06,
+                        "isActive": true,
+                        "isAvailable": true,
+                        "promotion": null
+                    },
+                    {
+                        "sku": "288828",
+                        "name": "KRAŠKI PRŠUT NAREZEK KRAS, 100G",
+                        "price": 5.49,
+                        "ean": [
+                            "3838885333039"
+                        ],
+                        "subUnit": "KG",
+                        "subQty": 0.1,
+                        "isActive": true,
+                        "isAvailable": true,
+                        "promotion": {
+                            "type": "nx$",
+                            "isActive": true,
+                            "endDateTime": "2027-03-02T22:59:59.000+00:00",
+                            "conditions": [
+                                {
+                                    "price": 5.49,
+                                    "quantity": 2
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "sku": "673919",
+                        "name": "SET POSOD JAMIE OLIVER COOK, TEFAL, 6/1",
+                        "price": 30,
+                        "ean": [
+                            "3168430339897"
+                        ],
+                        "subUnit": "KOS",
+                        "subQty": 6,
+                        "isActive": true,
+                        "isAvailable": true,
+                        "promotion": {
+                            "type": "specialPrice",
+                            "isActive": true,
+                            "endDateTime": "2027-03-02T22:59:59.000+00:00",
+                            "conditions": [
+                                {
+                                    "price": 89,
+                                    "quantity": 0
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "sku": "681408",
+                        "name": "NADOMESTEK KAVE Z OKUSOM PO KAKAVU, CALMROOTY, 62G",
+                        "price": 16.9,
+                        "ean": [
+                            "3830085340602"
+                        ],
+                        "subUnit": "G",
+                        "subQty": 0.062,
+                        "isActive": true,
+                        "isAvailable": true,
+                        "promotion": null
+                    },
+                    {
+                        "sku": "648346",
+                        "name": "SENDVIČ ŠOFERSKI, MLINOTEST, 300 G",
+                        "price": 3.79,
+                        "ean": [
+                            "3830000000017"
+                        ],
+                        "subUnit": "G",
+                        "subQty": 300,
+                        "isActive": true,
+                        "isAvailable": true,
+                        "promotion": null
+                    },
+                    {
+                        "sku": "541864",
+                        "name": "TESTENINE S PIŠČANCEM SPAR TO GO, CCA. 220G",
+                        "price": 9.99,
+                        "ean": [
+                            "2372250000000"
+                        ],
+                        "subUnit": "KOS",
+                        "subQty": 1,
+                        "isActive": true,
+                        "isAvailable": false,
+                        "promotion": null
+                    }
+                ]
+            },
+            "pagination": {
+                "pages": 1
             }
-        },
-        {
-            "id": "504442",
-            "masterValues": {
-                "title": "Sok jabolko 1 l",
-                "product-number": "504442",
-                "price": 1.29,
-                "regular-price": null,
-                "price-per-unit": "1,29 € / 1 l",
-                "price-per-unit-number": 1.29
-            }
-        },
-        {
-            "id": "504443",
-            "masterValues": {"title": "Brez cene", "product-number": "504443"}
         }
-    ]
+    }
 }
