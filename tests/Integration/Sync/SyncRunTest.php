@@ -2,7 +2,6 @@
 
 namespace App\Tests\Integration\Sync;
 
-use App\Entity\CommandQueueImage;
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use App\Entity\SyncRun;
@@ -158,18 +157,6 @@ final class SyncRunTest extends KernelTestCase
         self::assertNull($this->findProduct(Product::SOURCE_DM, 'dm-1')->getDeletedAt());
     }
 
-    public function testProductWithEanImageButNoEanIsQueuedForGemini(): void
-    {
-        $item = $this->item(['source' => Product::SOURCE_SPAR, 'productId' => 'spar-1', 'ean' => null, 'eanImage' => 'https://cdn.spar.si/1.jpg']);
-
-        $this->runSync(new FakeShopSync(Product::SOURCE_SPAR, [0 => new SyncBatch([$item], null)]));
-
-        $queue = $this->getEntityManager()->getRepository(CommandQueueImage::class)->findAll();
-        self::assertCount(1, $queue);
-        self::assertSame('https://cdn.spar.si/1.jpg', $queue[0]->getImageUrl());
-        self::assertSame('spar-1', $queue[0]->getProduct()->getProductId());
-    }
-
     public function testCompletedRunSoftDeletesOnlyTheShopsStaleProducts(): void
     {
         $stale = $this->createProduct(['source' => Product::SOURCE_HOFER, 'productId' => 'h-stale']);
@@ -304,10 +291,11 @@ final class SyncRunTest extends KernelTestCase
 
     public function testBatchFailingToStoreIsRetriedAndThenSkipped(): void
     {
-        // the over-long title fails the flush that queues the image, which closes the entity manager
-        $unstorable = $this->item(['productId' => 'dm-bad', 'title' => str_repeat('a', 300), 'ean' => null, 'eanImage' => 'https://www.dm.si/ean.jpg']);
+        // the over-long title fails the flush after ProductUpdater::DB_BATCH items, inside the item's try, which closes the entity manager
+        $unstorable = $this->item(['productId' => 'dm-bad', 'title' => str_repeat('a', 300)]);
+        $fillers = array_map(fn (int $i) => $this->item(['productId' => 'dm-'.$i]), range(2, ProductUpdater::DB_BATCH));
         $sync = new FakeShopSync(Product::SOURCE_DM, [
-            0 => new SyncBatch([$unstorable, $this->item(['productId' => 'dm-2'])], 1),
+            0 => new SyncBatch([$unstorable, ...$fillers], 1),
             1 => new SyncBatch([$this->item()], null),
         ]);
 

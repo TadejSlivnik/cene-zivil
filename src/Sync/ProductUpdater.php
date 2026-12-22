@@ -2,7 +2,6 @@
 
 namespace App\Sync;
 
-use App\Entity\CommandQueueImage;
 use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use Doctrine\ORM\EntityManagerInterface;
@@ -73,22 +72,6 @@ class ProductUpdater
 
                 if (isset($item['ean']) && $item['ean']) {
                     $product->setEan($item['ean']);
-                } elseif (!$product->getEan() && isset($item['eanImage']) && $item['eanImage']) {
-                    $this->em->flush();
-
-                    $commandQueueImage = $this->em->getRepository(CommandQueueImage::class)->findOneBy(['product' => $product, 'completedAt' => null]);
-                    if (!$commandQueueImage instanceof CommandQueueImage) {
-                        $commandQueueImage = new CommandQueueImage();
-                        $commandQueueImage->setProduct($product);
-                        $commandQueueImage->setImageUrl($item['eanImage']);
-                        $this->em->persist($commandQueueImage);
-                    } else {
-                        $commandQueueImage->setImageUrl($item['eanImage']);
-                    }
-
-                    $this->em->flush();
-                    $this->em->clear();
-                    $k = 0;
                 }
 
                 if (0 === ++$k % static::DB_BATCH) {

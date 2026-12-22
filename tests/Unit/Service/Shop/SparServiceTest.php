@@ -49,7 +49,6 @@ final class SparServiceTest extends TestCase
             'regularPrice' => 0.69,
             'discount' => 20,
             'ean' => null,
-            'eanImage' => 'https://cdn.spar.si/images/504441.jpg',
             'productId' => '504441',
         ], $items[0]);
     }
@@ -60,7 +59,6 @@ final class SparServiceTest extends TestCase
 
         self::assertSame(1.29, $items[1]['regularPrice']);
         self::assertNull($items[1]['discount']);
-        self::assertNull($items[1]['eanImage']);
         self::assertSame('l', $items[1]['unit']);
     }
 

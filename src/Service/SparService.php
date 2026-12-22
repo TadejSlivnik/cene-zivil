@@ -58,7 +58,6 @@ class SparService extends AbstractShopService
                 'regularPrice' => $regularPrice,
                 'discount' => $this->getDiscount($price, $regularPrice),
                 'ean' => null,
-                'eanImage' => $item['image-url'] ?? null,
                 'productId' => $item['product-number'],
             ];
         }

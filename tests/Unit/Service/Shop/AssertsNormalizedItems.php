@@ -10,7 +10,7 @@ use App\Entity\Product;
 trait AssertsNormalizedItems
 {
     private const REQUIRED_KEYS = ['source', 'productId', 'title', 'url', 'price', 'regularPrice', 'discount', 'unit', 'unitPrice', 'unitQuantity'];
-    private const ALLOWED_KEYS = [...self::REQUIRED_KEYS, 'ean', 'eanImage', 'promotionEndsDate'];
+    private const ALLOWED_KEYS = [...self::REQUIRED_KEYS, 'ean', 'promotionEndsDate'];
     private const UNITS = ['kg', 'l', 'm', 'kos'];
 
     private function assertNormalizedItems(array $items): void
