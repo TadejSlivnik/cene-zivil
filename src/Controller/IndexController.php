@@ -156,6 +156,7 @@ class IndexController extends AbstractController
     {
         return $this->render('disclaimer.html.twig', [
             'title' => 'Pravno obvestilo',
+            'metaDescription' => 'Preberite, od kod pridobivamo cene in zakaj so le informativne. Pojasnjujemo tudi, katere podatke o iskanjih hranimo in čemu služi sejni piškotek.',
             'canonical' => 'https://www.cene-zivil.si/pravno-obvestilo',
         ]);
     }
@@ -165,6 +166,7 @@ class IndexController extends AbstractController
     {
         return $this->render('termsOfUse.html.twig', [
             'title' => 'Pogoji uporabe',
+            'metaDescription' => 'Preverite, kako smete uporabljati vsebine na spletnem mestu Cene živil, kdaj potrebujete pisno soglasje upravljavca in za kaj ta ne odgovarja.',
             'canonical' => 'https://www.cene-zivil.si/pogoji-uporabe',
         ]);
     }

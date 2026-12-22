@@ -536,6 +536,7 @@ final class IndexControllerTest extends WebTestCase
             $this->client->request('GET', $path);
             self::assertResponseIsSuccessful();
             self::assertSelectorTextContains('title', $title);
+            self::assertNotEmpty($this->client->getCrawler()->filter('meta[name="description"]')->attr('content'), "$path has a search description");
         }
     }
 
