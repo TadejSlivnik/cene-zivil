@@ -19,7 +19,10 @@ final class DiscordWebhookHandler extends AbstractHandler
 {
     /** Discord's limit for a message's content. */
     public const MAX_LENGTH = 2000;
-    private const MAX_RECORD_LENGTH = 500;
+    /** A record is cut to this length, or to its equal share of the message when that is longer. */
+    private const MIN_RECORD_LENGTH = 500;
+    /** Room for the "+N more" line. */
+    private const MORE_LENGTH = 20;
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -74,6 +77,10 @@ final class DiscordWebhookHandler extends AbstractHandler
     {
         $content = '`'.$this->origin().'`'."\n";
 
+        // each record also takes a newline
+        $share = intdiv(self::MAX_LENGTH - self::MORE_LENGTH - mb_strlen($content), \count($records)) - 1;
+        $maxLength = max(self::MIN_RECORD_LENGTH, $share);
+
         foreach ($records as $i => $record) {
             $line = \sprintf('**%s** [%s] %s', $record->level->getName(), $record->channel, $record->message);
 
@@ -82,12 +89,11 @@ final class DiscordWebhookHandler extends AbstractHandler
                 $line .= \sprintf(' (%s at %s:%d)', $exception::class, basename($exception->getFile()), $exception->getLine());
             }
 
-            if (mb_strlen($line) > self::MAX_RECORD_LENGTH) {
-                $line = mb_substr($line, 0, self::MAX_RECORD_LENGTH - 1).'…';
+            if (mb_strlen($line) > $maxLength) {
+                $line = mb_substr($line, 0, $maxLength - 1).'…';
             }
 
-            // keep room for the "+N more" line
-            if (mb_strlen($content.$line) > self::MAX_LENGTH - 20) {
+            if (mb_strlen($content.$line) > self::MAX_LENGTH - self::MORE_LENGTH) {
                 return $content.\sprintf('… +%d more', \count($records) - $i);
             }
 

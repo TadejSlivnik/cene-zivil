@@ -15,6 +15,8 @@ class SyncRun
 {
     use Id;
 
+    private const MAX_ERROR_LENGTH = 200;
+
     #[ORM\Column(length: 20)]
     private string $source;
 
@@ -34,6 +36,10 @@ class SyncRun
     /** Batches given up on after SyncBatchHandler::MAX_ATTEMPTS failed attempts. */
     #[ORM\Column(options: ['default' => 0])]
     private int $skippedBatches = 0;
+
+    /** One line per skipped batch: its cursor and error. Null when none was skipped. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $skippedErrors = null;
 
     /** Skipped batches since the last stored one; SyncBatchHandler::MAX_CONSECUTIVE_SKIPS of them abort the run. */
     #[ORM\Column(options: ['default' => 0])]
@@ -84,6 +90,11 @@ class SyncRun
         return $this->skippedBatches;
     }
 
+    public function getSkippedErrors(): ?string
+    {
+        return $this->skippedErrors;
+    }
+
     public function getConsecutiveSkippedBatches(): int
     {
         return $this->consecutiveSkippedBatches;
@@ -101,8 +112,11 @@ class SyncRun
         $this->consecutiveSkippedBatches = 0;
     }
 
-    public function recordSkippedBatch(): void
+    public function recordSkippedBatch(int $cursor, string $error): void
     {
+        // Shortened to one line, so that one long error (an SQL statement) doesn't push the others out of the alert.
+        $error = mb_strimwidth(strtr(mb_scrub($error), "\r\n", '  '), 0, self::MAX_ERROR_LENGTH, '…');
+        $this->skippedErrors = ltrim($this->skippedErrors."\nCursor $cursor: $error");
         ++$this->batches;
         ++$this->skippedBatches;
         ++$this->consecutiveSkippedBatches;
