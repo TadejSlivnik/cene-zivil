@@ -48,8 +48,9 @@ final class SeedCommandTest extends KernelTestCase
         self::assertSame([], array_values(array_diff($dates, $expectedDates)), 'history rows are dated to a snapshot');
         self::assertContains((new \DateTimeImmutable('-84 days'))->format('Y-m-d'), $dates);
 
-        $changed = $em->getConnection()->fetchFirstColumn('SELECT product_id FROM product_price_history GROUP BY product_id HAVING COUNT(*) >= 2');
-        self::assertNotEmpty($changed, 'some products changed price');
+        $historyRows = array_map('intval', $em->getConnection()->fetchFirstColumn('SELECT COUNT(*) FROM product_price_history GROUP BY product_id'));
+        self::assertNotContains(2, $historyRows, 'a product that changes price changes at least twice, so it shows the price chart');
+        self::assertGreaterThanOrEqual(40, count(array_filter($historyRows, fn (int $rows) => $rows > 2)), 'most products that change price show the chart');
     }
 
     public function testSeedsACrossShopCatalog(): void
