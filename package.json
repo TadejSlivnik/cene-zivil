@@ -30,6 +30,7 @@
         "date-fns": "^4.4.0"
     },
     "overrides": {
+        "domutils": "^4.0.3",
         "renderkid": {
             "css-select": "^7.0.0"
         }
