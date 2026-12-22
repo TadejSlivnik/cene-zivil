@@ -29,7 +29,6 @@ php bin/console messenger:consume scheduler_default async  # run the worker (asy
 
 # Data sync (started nightly by src/Scheduler/Schedule.php)
 php bin/console app:sync {dm|hofer|lidl|mercator|spar|tus}  # start a run; the worker processes its batches
-php bin/console app:check:products        # re-checks 10 stale products per run for 404s or price changes
 php bin/console app:handle:promotions     # resets price to regularPrice after promotionEndsDate passes
 php bin/console app:queue:image [all]     # pulls EANs out of product images with Gemini (Spar only)
 php bin/console app:sitemap
@@ -59,12 +58,11 @@ Test layout: `tests/Unit` (helpers, entities, shop parsing against `tests/Fixtur
 
 **Commands:**
 - `AbstractCommand`: subclasses implement `executeCommand()`, not `execute()`. It adds locking through `$mode` (`MODE_SINGULAR` by default, which exits if another instance is running), timing and memory output, and logs uncaught exceptions as critical. In the `dev` environment it calls `dd()` on exceptions.
-- Most commands set their name with `#[AsCommand(name: ...)]`, including `SitemapCommand`, which extends `AbstractCommand`. `CheckProducts`, `HandlePromotionCommand` and `QueueImageCommand` call `$this->setName(...)` in the constructor, before `parent::__construct()`. Symfony 7 ignores `protected static $defaultName`.
+- Most commands set their name with `#[AsCommand(name: ...)]`, including `SitemapCommand`, which extends `AbstractCommand`. `HandlePromotionCommand` and `QueueImageCommand` call `$this->setName(...)` in the constructor, before `parent::__construct()`. Symfony 7 ignores `protected static $defaultName`.
 - **Sync runs (`src/Sync`):** `StartSync` (scheduled nightly, or `app:sync <shop>`) creates a `SyncRun` row, supersedes the shop's unfinished run and queues the first `SyncBatchMessage` on the `async` transport (Doctrine, `messenger_messages`). `SyncBatchHandler` fetches one batch per cursor through the shop's `ShopSync` (`src/Sync/Shop`): a page (Lidl, Hofer) or a category (Mercator, DM, Spar, Tuš). It stores the batch with `ProductUpdater::updateProducts()` and queues the next cursor after `DELAY_MS`. The last batch completes the run and soft-deletes the shop's stale products. The retry, skip, abort and delete rules are in the `SyncBatchHandler` docblock.
 - `ProductUpdater::updateProducts()` clears the entity manager, so re-fetch entities loaded before it.
 - **Scheduling:** `src/Scheduler/Schedule.php` (Symfony Scheduler) holds the production schedule as cron expressions: `StartSync` per shop, and `RunScheduledCommand` for console commands, which `RunScheduledCommandHandler` runs as a fresh `php bin/console <command>` process (never in-process: `AbstractCommand` doesn't release its lock after an exception, and the worker is long-lived). One systemd worker consumes `scheduler_default async` and handles one message at a time; `deploy.sh` restarts it with `messenger:stop-workers`. A failed or timed-out command is logged as an error. The bus has the `doctrine_ping_connection` middleware, because handlers run inside the long-lived worker.
 - **Error alerts:** in prod, log records at error level and above go to Discord (`DISCORD_WEBHOOK_URL` in `.env.local`) through `filter` → `deduplication` (1 hour) → `App\Logger\DiscordWebhookHandler` in `config/packages/monolog.yaml`. The handler sends one message per request or command and skips 4xx HTTP exceptions. Deduplication compares only a message's first line, so put variable detail on later lines.
-- `CheckProducts` finds the service dynamically with `$this->{$product->getSource().'Service'}`, so each service property name must match the source constant (`dmService`, `tusService`, …). Throwing `NotFoundHttpException` from `getProductData()` soft-deletes the product.
 
 **Entities and conventions:**
 - Doctrine mapping, Gedmo behaviours and routes use **PHP attributes** (`#[ORM\...]`, `#[Gedmo\...]`, `#[Route]` from `Symfony\Component\Routing\Attribute`). `doctrine/annotations` is not installed.

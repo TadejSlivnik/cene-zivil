@@ -7,12 +7,6 @@ parameters:
 			path: src/Command/AbstractCommand.php
 
 		-
-			message: '#^Call to function is_array\(\) with non\-empty\-array will always evaluate to true\.$#'
-			identifier: function.alreadyNarrowedType
-			count: 1
-			path: src/Command/CheckProducts.php
-
-		-
 			message: '#^Parameter \#4 \$default of method Symfony\\Component\\Console\\Command\\Command\:\:addArgument\(\) expects string\|null, false given\.$#'
 			identifier: argument.type
 			count: 1

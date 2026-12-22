@@ -110,19 +110,6 @@ class ProductUpdater
         $this->em->clear();
     }
 
-    public function updateProductPrice(Product $product, array $item): void
-    {
-        $product->setPrice($item['price']);
-        $product->setRegularPrice($item['regularPrice']);
-        $product->setUnit($item['unit']);
-        $product->setUnitPrice($item['unitPrice']);
-        $product->setUnitQuantity($item['unitQuantity']);
-        $product->setDiscount($item['discount']);
-        $product->setPriceUpdatedAt(new \DateTime());
-
-        $this->em->flush();
-    }
-
     /**
      * Create a new ProductPriceHistory entry for the given product.
      * This method is called when the product price changes or when a new product is created.
