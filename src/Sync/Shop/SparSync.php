@@ -4,6 +4,7 @@ namespace App\Sync\Shop;
 
 use App\Entity\Product;
 use App\Service\SparService;
+use App\Sync\MessageHandler\SyncBatchHandler;
 use App\Sync\ShopSync;
 use App\Sync\SyncBatch;
 
@@ -43,6 +44,11 @@ final class SparSync implements ShopSync
     public function fetch(int $cursor): SyncBatch
     {
         return SyncBatch::fromList(self::CATEGORIES, $cursor, $this->sparService->getProductsData(...));
+    }
+
+    public function getDelayMs(): int
+    {
+        return SyncBatchHandler::DELAY_MS;
     }
 
     public function getDeleteProductsOlderThanDays(): int

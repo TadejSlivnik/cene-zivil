@@ -80,6 +80,15 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame(SyncBatchHandler::DELAY_MS, $sent[1]->last(DelayStamp::class)?->getDelay());
     }
 
+    public function testShopCanAskForALongerPause(): void
+    {
+        $failing = array_fill(0, SyncBatchHandler::MAX_ATTEMPTS, new \RuntimeException('Too many requests'));
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([], 1), 1 => $failing, 2 => new SyncBatch([], null)], delayMs: 45_000));
+
+        $delays = array_map(static fn (Envelope $envelope): ?int => $envelope->last(DelayStamp::class)?->getDelay(), $this->transport()->getSent());
+        self::assertSame([null, 45_000, SyncBatchHandler::RETRY_DELAY_MS, SyncBatchHandler::RETRY_DELAY_MS, 45_000], $delays, 'also after a skipped batch');
+    }
+
     public function testUnchangedPriceDoesNotAddHistoryButOtherFieldsUpdate(): void
     {
         $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item()], null)]));

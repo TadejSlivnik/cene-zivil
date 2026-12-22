@@ -9,6 +9,7 @@ use App\Service\LidlService;
 use App\Service\MercatorService;
 use App\Service\SparService;
 use App\Service\TusService;
+use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 
 /**
@@ -25,6 +26,7 @@ final class SeedResponseParser
             Product::SOURCE_DM => (new class($response) extends DmService {
                 public function __construct(private array $response)
                 {
+                    parent::__construct(new NullLogger());
                 }
 
                 public function getJson(string $url): array

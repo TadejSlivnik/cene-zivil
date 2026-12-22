@@ -32,7 +32,7 @@ use Symfony\Component\Messenger\Stamp\DelayStamp;
 #[AsMessageHandler]
 final readonly class SyncBatchHandler
 {
-    /** Pause between batches, to go easy on the shops' servers. */
+    /** Pause between batches, to go easy on the shops' servers. ShopSync::getDelayMs() can return a longer one. */
     public const DELAY_MS = 5_000;
     public const RETRY_DELAY_MS = 60_000;
     public const MAX_ATTEMPTS = 3;
@@ -161,7 +161,8 @@ final readonly class SyncBatchHandler
         }
 
         $this->em->flush();
-        $this->bus->dispatch(new SyncBatchMessage($run->getId(), $cursor), [new DelayStamp(self::DELAY_MS)]);
+        $delay = $this->syncs->get($run->getSource())->getDelayMs();
+        $this->bus->dispatch(new SyncBatchMessage($run->getId(), $cursor), [new DelayStamp($delay)]);
     }
 
     private function abort(SyncRun $run, string $message, array $context): void

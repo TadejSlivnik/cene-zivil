@@ -3,22 +3,53 @@
 namespace App\Service;
 
 use App\Entity\Product;
+use Psr\Log\LoggerInterface;
 
 class DmService extends AbstractShopService
 {
-    public function getProductsData(string $category): array
-    {
-        $itemsPerPage = 3000;
+    /** DM returns no more products than this for a search, whatever the page size, and nothing on later pages. */
+    public const MAX_RESULTS = 1000;
 
-        $url = "https://product-search.services.dmtech.com/si/search/crawl?allCategories.id=$category&pageSize=$itemsPerPage&searchType=editorial-search&sort=editorial_relevance";
+    public function __construct(
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * Reports a search that has more products than DM returned; the ones it returned are still stored.
+     *
+     * @param int|null $priceFrom lowest price in euros, included
+     * @param int|null $priceTo   highest price in euros, included
+     */
+    public function getProductsData(string $category, ?int $priceFrom = null, ?int $priceTo = null): array
+    {
+        $url = "https://product-search.services.dmtech.com/si/search/crawl?allCategories.id=$category&pageSize=".self::MAX_RESULTS.'&searchType=editorial-search&sort=editorial_relevance';
+        if (null !== $priceFrom) {
+            $url .= "&price.value.from=$priceFrom";
+        }
+        if (null !== $priceTo) {
+            $url .= "&price.value.to=$priceTo";
+        }
 
         $items = $this->getJson($url);
         if (!$items) {
             throw new \Exception("No data found for category: $category");
         }
 
-        $data = [];
+        $count = $items['count'] ?? 0;
         $items = $items['products'];
+        if ($count > count($items)) {
+            // the details stay off the first line, which is what Discord deduplicates on
+            $this->logger->error("Sync dm: DM returned only a part of the products, split the price range in DmSync\nCategory {category}, price {from} to {to}: {returned} of {count}", [
+                'category' => $category,
+                'from' => $priceFrom ?? 'any',
+                'to' => $priceTo ?? 'any',
+                'returned' => count($items),
+                'count' => $count,
+            ]);
+        }
+
+        $data = [];
         foreach ($items as $item) {
             $item = $item['tileData'];
             unset($item['variants']);

@@ -4,6 +4,7 @@ namespace App\Sync\Shop;
 
 use App\Entity\Product;
 use App\Service\TusService;
+use App\Sync\MessageHandler\SyncBatchHandler;
 use App\Sync\ShopSync;
 use App\Sync\SyncBatch;
 
@@ -32,6 +33,11 @@ final class TusSync implements ShopSync
         }
 
         return SyncBatch::fromList($subCategories, $cursor, fn (array $pair): array => $this->tusService->getProductsData(...$pair));
+    }
+
+    public function getDelayMs(): int
+    {
+        return SyncBatchHandler::DELAY_MS;
     }
 
     public function getDeleteProductsOlderThanDays(): int

@@ -4,6 +4,7 @@ namespace App\Sync\Shop;
 
 use App\Entity\Product;
 use App\Service\LidlService;
+use App\Sync\MessageHandler\SyncBatchHandler;
 use App\Sync\ShopSync;
 use App\Sync\SyncBatch;
 
@@ -25,6 +26,11 @@ final class LidlSync implements ShopSync
         $entries = $this->lidlService->getPage($cursor + 1);
 
         return SyncBatch::fromPage($this->lidlService->parseItems($entries), $cursor, LidlService::ITEMS_PER_PAGE, count($entries));
+    }
+
+    public function getDelayMs(): int
+    {
+        return SyncBatchHandler::DELAY_MS;
     }
 
     public function getDeleteProductsOlderThanDays(): ?int

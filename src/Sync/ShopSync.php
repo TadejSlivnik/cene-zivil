@@ -20,6 +20,9 @@ interface ShopSync
      */
     public function fetch(int $cursor): SyncBatch;
 
+    /** Pause before the next batch; SyncBatchHandler::DELAY_MS unless the shop's server needs a longer one. */
+    public function getDelayMs(): int;
+
     /** After a completed run, soft-delete the source's products not updated for this many days; null never does. */
     public function getDeleteProductsOlderThanDays(): ?int;
 }
