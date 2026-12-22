@@ -20,6 +20,7 @@ final class ScheduleTest extends KernelTestCase
             'sync:mercator' => '0 1 * * *',
             'sync:dm' => '0 1 * * *',
             'sync:hofer' => '0 1 * * *',
+            'sync:spar' => '0 1 * * *',
             'command:app:handle:promotions' => '1 3 * * *',
             'command:app:sitemap' => '5 6 * * *',
         ], $this->scheduled());
