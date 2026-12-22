@@ -105,7 +105,7 @@ final class TusServiceTest extends TestCase
 
         self::assertSame([], $service->getProductsData('Pijače', 'Sokovi'), 'another sub-category is not affected');
 
-        $this->expectExceptionMessageIs('No items found for category: Pijače / Voda');
+        $this->expectExceptionMessageIs('No items found for category: Pijače / Voda (null, but it had products in the last 14 days)');
         $service->getProductsData('Pijače', 'Voda');
     }
 
@@ -134,19 +134,19 @@ final class TusServiceTest extends TestCase
             'errors' => [['message' => 'Request failed']],
         ];
 
-        $this->expectExceptionMessageIs('No items found for category: A / B');
+        $this->expectExceptionMessageIs('No items found for category: A / B (GraphQL error: Request failed)');
         $this->service($response)->getProductsData('A', 'B');
     }
 
     public function testMissingItemsThrows(): void
     {
-        $this->expectExceptionMessageIs('No items found for category: A / B');
+        $this->expectExceptionMessageIs('No items found for category: A / B (unexpected response)');
         $this->service(['data' => ['getItemsForSelectedSubCategory' => []]])->getProductsData('A', 'B');
     }
 
     public function testEmptyResponseThrows(): void
     {
-        $this->expectExceptionMessageIs('No items found for category: A / B');
+        $this->expectExceptionMessageIs('No items found for category: A / B (unexpected response)');
 
         $this->service([])->getProductsData('A', 'B');
     }
