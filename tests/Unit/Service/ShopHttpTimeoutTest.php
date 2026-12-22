@@ -49,17 +49,12 @@ final class ShopHttpTimeoutTest extends TestCase
         self::assertLessThan(10, microtime(true) - $start);
     }
 
-    public function testGetHtmlFailsWhenTheServerStopsResponding(): void
+    public function testGetJsonFailsWhenTheServerStopsResponding(): void
     {
         $start = microtime(true);
 
-        try {
-            // file_get_contents() warns before it returns false
-            @$this->service()->getHtml($this->url);
-            self::fail('the request should have timed out');
-        } catch (\Exception $e) {
-            self::assertSame('Failed to load HTML file', $e->getMessage());
-        }
+        // file_get_contents() warns before it returns false
+        self::assertSame([], @$this->service()->getJson($this->url));
 
         self::assertLessThan(10, microtime(true) - $start);
     }

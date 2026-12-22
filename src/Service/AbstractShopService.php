@@ -48,16 +48,6 @@ abstract class AbstractShopService
         return $response;
     }
 
-    public function getHtml(string $url): string
-    {
-        $html = file_get_contents($url, false, $this->streamContext());
-        if (false === $html) {
-            throw new \Exception('Failed to load HTML file');
-        }
-
-        return $html;
-    }
-
     public function getJson(string $url): array
     {
         $json = file_get_contents($url, false, $this->streamContext());
