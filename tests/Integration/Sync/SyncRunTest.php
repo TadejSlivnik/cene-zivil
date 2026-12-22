@@ -229,7 +229,7 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame(SyncRunStatus::Completed, $run->getStatus());
         self::assertSame(2, $run->getBatches());
         self::assertSame(1, $run->getSkippedBatches());
-        self::assertTrue($this->logs->hasErrorThatContains("Sync dm: skipped a batch after 3 failed attempts\nCursor 0"));
+        self::assertTrue($this->logs->hasErrorThatContains("Sync dm: skipped a batch after 3 failed attempts\nCursor 0: Category gone"));
         self::assertNotNull($this->findProduct(Product::SOURCE_DM, 'dm-1'));
     }
 

@@ -98,10 +98,11 @@ final readonly class SyncBatchHandler
         $run = $this->em->find(SyncRun::class, $message->runId);
         $run->recordSkippedBatch();
 
-        // The cursor stays off the first line, which is what Discord deduplicates on: an outage alerts once.
-        $this->logger->error("Sync {source}: skipped a batch after {attempts} failed attempts\nCursor {cursor}", [
+        // The cursor and the error stay off the first line, which is what Discord deduplicates on: an outage alerts once.
+        $this->logger->error("Sync {source}: skipped a batch after {attempts} failed attempts\nCursor {cursor}: {error}", [
             'source' => $run->getSource(),
             'cursor' => $message->cursor,
+            'error' => $e->getMessage(),
             'attempts' => $attempt,
             'exception' => $e,
         ]);
