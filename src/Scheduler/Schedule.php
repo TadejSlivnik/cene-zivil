@@ -35,7 +35,7 @@ final class Schedule implements ScheduleProviderInterface
                 RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_MERCATOR)),
                 RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_DM)),
                 RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_HOFER)),
-                // Spar is disabled: RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_SPAR)),
+                RecurringMessage::cron('0 1 * * *', new StartSync(Product::SOURCE_SPAR)),
                 RecurringMessage::cron('1 3 * * *', new RunScheduledCommand('app:handle:promotions')),
                 RecurringMessage::cron('5 6 * * *', new RunScheduledCommand('app:sitemap')),
             );

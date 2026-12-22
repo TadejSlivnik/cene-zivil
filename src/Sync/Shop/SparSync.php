@@ -10,8 +10,6 @@ use App\Sync\SyncBatch;
 
 /**
  * One batch per category.
- *
- * Not scheduled (see Schedule); run it with `app:sync spar`.
  */
 final class SparSync implements ShopSync
 {
