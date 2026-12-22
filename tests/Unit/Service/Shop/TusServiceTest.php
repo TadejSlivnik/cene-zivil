@@ -7,14 +7,15 @@ use App\Service\TusService;
 use App\Tests\Support\Fixtures;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 
 final class TusServiceTest extends TestCase
 {
     use AssertsNormalizedItems;
 
-    private function service(array $itemsResponse)
+    private function service(array $itemsResponse, ArrayAdapter $cache = new ArrayAdapter())
     {
-        return new class(new ArrayAdapter(), $itemsResponse) extends TusService {
+        return new class($cache, $itemsResponse) extends TusService {
             /** @var list<array{operation: string, headers: array}> */
             public array $requests = [];
 
@@ -94,6 +95,28 @@ final class TusServiceTest extends TestCase
         $response = ['data' => ['getItemsForSelectedSubCategory' => null]];
 
         self::assertSame([], $this->service($response)->getProductsData('Storitve in ostalo', 'Razno'));
+    }
+
+    public function testNullSubCategoryThatRecentlyHadProductsThrows(): void
+    {
+        $cache = new ArrayAdapter();
+        $this->service(Fixtures::json('shops/tus.json'), $cache)->getProductsData('Pijače', 'Voda');
+        $service = $this->service(['data' => ['getItemsForSelectedSubCategory' => null]], $cache);
+
+        self::assertSame([], $service->getProductsData('Pijače', 'Sokovi'), 'another sub-category is not affected');
+
+        $this->expectExceptionMessageIs('No items found for category: Pijače / Voda');
+        $service->getProductsData('Pijače', 'Voda');
+    }
+
+    public function testNullSubCategoryIsAcceptedOnceItsProductsAreLongGone(): void
+    {
+        $clock = new MockClock();
+        $cache = new ArrayAdapter(clock: $clock);
+        $this->service(Fixtures::json('shops/tus.json'), $cache)->getProductsData('Pijače', 'Voda');
+        $clock->modify('+15 days');
+
+        self::assertSame([], $this->service(['data' => ['getItemsForSelectedSubCategory' => null]], $cache)->getProductsData('Pijače', 'Voda'));
     }
 
     public function testNullSubCategoryWithGraphQlErrorsThrows(): void

@@ -9,6 +9,8 @@ class TusService extends AbstractShopService
 {
     public const URL = 'https://hitrinakup.com/graphql';
     public const STORE_ID = '5861';
+    /** Days a sub-category that had products may not come back as null, see getProductsData(). */
+    private const REMEMBER_PRODUCTS_DAYS = 14;
 
     protected $apiVersion;
     protected $sessionId;
@@ -20,6 +22,10 @@ class TusService extends AbstractShopService
         $this->cache = $cache;
     }
 
+    /**
+     * Tuš answers null both for an empty sub-category and for one it doesn't know. A null is therefore an error while
+     * the sub-category had products recently: accepting it would let the sync soft-delete them without an alert.
+     */
     public function getProductsData(string $category, string $subCategory): array
     {
         $data = [
@@ -43,8 +49,9 @@ class TusService extends AbstractShopService
         ];
 
         $response = $this->curlRequest(self::URL, $data, $headers);
-        // Tuš also returns an explicit null for empty sub-categories. GraphQL errors still require a retry.
-        if (empty($response['errors']) && ['getItemsForSelectedSubCategory' => null] === ($response['data'] ?? null)) {
+        $hadProducts = $this->cache->getItem('tus_had_products_'.md5("$category / $subCategory"));
+        // GraphQL errors still require a retry
+        if (empty($response['errors']) && ['getItemsForSelectedSubCategory' => null] === ($response['data'] ?? null) && !$hadProducts->isHit()) {
             return [];
         }
 
@@ -82,6 +89,10 @@ class TusService extends AbstractShopService
                 'ean' => $this->parseEan($item['EAN']),
                 'productId' => $item['id'],
             ];
+        }
+
+        if ($data) {
+            $this->cache->save($hadProducts->set(true)->expiresAfter(self::REMEMBER_PRODUCTS_DAYS * 86400));
         }
 
         return $data;
