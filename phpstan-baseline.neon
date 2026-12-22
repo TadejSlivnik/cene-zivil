@@ -7,18 +7,6 @@ parameters:
 			path: src/Command/AbstractCommand.php
 
 		-
-			message: '#^Parameter \#4 \$default of method Symfony\\Component\\Console\\Command\\Command\:\:addArgument\(\) expects string\|null, false given\.$#'
-			identifier: argument.type
-			count: 1
-			path: src/Command/QueueImageCommand.php
-
-		-
-			message: '#^Variable \$success might not be defined\.$#'
-			identifier: variable.undefined
-			count: 1
-			path: src/Command/QueueImageCommand.php
-
-		-
 			message: '#^If condition is always true\.$#'
 			identifier: if.alwaysTrue
 			count: 1
