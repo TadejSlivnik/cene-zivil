@@ -48,6 +48,7 @@ final class SeedResponseParser
             Product::SOURCE_MERCATOR => (new class($response) extends MercatorService {
                 public function __construct(private array $response)
                 {
+                    parent::__construct(new NullLogger());
                 }
 
                 public function getJson(string $url): array

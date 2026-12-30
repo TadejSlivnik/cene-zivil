@@ -8,8 +8,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Writes normalized shop items (see AbstractShopService) to Product rows, with a ProductPriceHistory row whenever
- * the price fields change.
+ * Writes normalized shop items (see AbstractShopService) to Product rows, with a ProductPriceHistory row whenever the
+ * price fields change. An offer extended at the same price moves the end date of the newest row.
  */
 class ProductUpdater
 {
@@ -52,7 +52,6 @@ class ProductUpdater
                     $product = new Product();
                     $product->setSource($item['source']);
                     $product->setProductId($item['productId']);
-                    $this->em->persist($product);
                 }
 
                 $product->setTitle($item['title']);
@@ -65,9 +64,13 @@ class ProductUpdater
                 $product->setDiscount($item['discount']);
                 $product->setDeletedAt(null);
                 $product->setPriceUpdatedAt(new \DateTime());
+                // after the setters: a new product that a setter refuses must not be left for the next flush, which would fail on it
+                $this->em->persist($product);
 
                 if ($productPriceChanged) {
                     $this->createProductPriceHistory($product, $item['promotionEndsDate'] ?? null);
+                } elseif (isset($item['promotionEndsDate'], $item['discount'])) {
+                    $this->extendPromotion($product, $item['promotionEndsDate']);
                 }
 
                 if (isset($item['ean']) && $item['ean']) {
@@ -136,6 +139,21 @@ class ProductUpdater
         $productPriceHistory->setPromotionEndsDate($promotionEndsDate);
 
         $this->em->persist($productPriceHistory);
+    }
+
+    /**
+     * Moves the end date of the product's newest price-history row when the shop extended the offer at an unchanged price,
+     * which adds no row. Clearing promotionHandled lets HandlePromotionCommand reset the price once the later date passes.
+     */
+    private function extendPromotion(Product $product, \DateTimeInterface $promotionEndsDate): void
+    {
+        $newest = $this->em->getRepository(ProductPriceHistory::class)->findOneBy(['product' => $product], ['id' => 'DESC']);
+        // compared as the column stores them: whole seconds, no timezone
+        $format = 'Y-m-d H:i:s';
+        if ($newest && ($newest->getPromotionEndsDate()?->format($format) ?? '') < $promotionEndsDate->format($format)) {
+            $newest->setPromotionEndsDate($promotionEndsDate);
+            $newest->setPromotionHandled(null);
+        }
     }
 
     /**

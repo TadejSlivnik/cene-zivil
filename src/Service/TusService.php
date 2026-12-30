@@ -11,9 +11,8 @@ class TusService extends AbstractShopService
     public const STORE_ID = '5861';
     /** Days a sub-category that had products may not come back as null, see getProductsData(). */
     private const REMEMBER_PRODUCTS_DAYS = 14;
-
-    protected $apiVersion;
-    protected $sessionId;
+    private const API_VERSION_CACHE_KEY = 'tus_api_version';
+    private const SESSION_ID_CACHE_KEY = 'tus_session_id';
 
     protected CacheItemPoolInterface $cache;
 
@@ -58,18 +57,21 @@ class TusService extends AbstractShopService
         $hadProducts = $this->cache->getItem('tus_had_products_'.md5("$category / $subCategory"));
         $items = $response['data']['getItemsForSelectedSubCategory']['items'] ?? null;
         if (!is_array($items)) {
+            $isNull = ['getItemsForSelectedSubCategory' => null] === ($response['data'] ?? null);
+            if ($isNull && empty($response['errors']) && !$hadProducts->isHit()) {
+                return [];
+            }
+
+            $this->forgetSession();
             $error = "No items found for category: $category / $subCategory";
             if (!empty($response['errors'])) {
                 throw new \Exception($error.' (GraphQL error: '.($response['errors'][0]['message'] ?? 'no message').')');
             }
-            if (['getItemsForSelectedSubCategory' => null] !== ($response['data'] ?? null)) {
+            if (!$isNull) {
                 throw new \Exception($error.' (unexpected response)');
             }
-            if ($hadProducts->isHit()) {
-                throw new \Exception($error.' (null, but it had products in the last '.self::REMEMBER_PRODUCTS_DAYS.' days)');
-            }
 
-            return [];
+            throw new \Exception($error.' (null, but it had products in the last '.self::REMEMBER_PRODUCTS_DAYS.' days)');
         }
 
         $data = [];
@@ -112,68 +114,67 @@ class TusService extends AbstractShopService
 
     protected function getApiVersion(): string
     {
-        if (null === $this->apiVersion) {
-            $cacheKey = 'tus_api_version';
-            $item = $this->cache->getItem($cacheKey);
-
-            if ($item->isHit()) {
-                $this->apiVersion = $item->get();
-            } else {
-                $res = $this->curlRequest(self::URL, [
-                    'operationName' => 'getApiVersion',
-                    'variables' => [],
-                    'query' => 'query getApiVersion { getApiVersion }',
-                ]);
-
-                $this->apiVersion = $res['data']['getApiVersion'] ?? false;
-
-                if ($this->apiVersion) {
-                    $item->set($this->apiVersion);
-                    $item->expiresAfter(86400);
-                    $this->cache->save($item);
-                }
-            }
+        $item = $this->cache->getItem(self::API_VERSION_CACHE_KEY);
+        if ($item->isHit()) {
+            return $item->get();
         }
 
-        return $this->apiVersion;
+        $res = $this->curlRequest(self::URL, [
+            'operationName' => 'getApiVersion',
+            'variables' => [],
+            'query' => 'query getApiVersion { getApiVersion }',
+        ]);
+
+        $apiVersion = $res['data']['getApiVersion'] ?? null;
+        if (!$apiVersion) {
+            throw new \Exception('Tuš returned no API version');
+        }
+
+        $this->cache->save($item->set($apiVersion)->expiresAfter(86400));
+
+        return $apiVersion;
     }
 
     protected function getSessionId(): string
     {
-        if (null === $this->sessionId) {
-            $cacheKey = 'tus_session_id';
-            $item = $this->cache->getItem($cacheKey);
-
-            if ($item->isHit()) {
-                $this->sessionId = $item->get();
-            } else {
-                $res = $this->curlRequest(self::URL, [
-                    'operationName' => 'createSession',
-                    'variables' => [
-                        'userId' => '8e558917-c00c-48b5-be43-80477c61ba09',
-                        'uri' => 'hitrinakup.com',
-                        'agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0',
-                        'url' => 'https://hitrinakup.com',
-                        'prevSessionId' => null,
-                        'code' => null,
-                        // "version" => "0.4.30"
-                    ],
-                    'query' => 'mutation createSession($userId: String!, $uri: String!, $agent: String!, $url: String, $prevSessionId: String, $code: String, $version: String) { createSession( userId: $userId uri: $uri agent: $agent url: $url prevSessionId: $prevSessionId code: $code version: $version ) { id date agent __typename } }',
-                ], [
-                    'apiversion: '.$this->getApiVersion(),
-                ]);
-
-                $this->sessionId = $res['data']['createSession']['id'] ?? false;
-
-                if ($this->sessionId) {
-                    $item->set($this->sessionId);
-                    $item->expiresAfter(3600);
-                    $this->cache->save($item);
-                }
-            }
+        $item = $this->cache->getItem(self::SESSION_ID_CACHE_KEY);
+        if ($item->isHit()) {
+            return $item->get();
         }
 
-        return $this->sessionId;
+        $res = $this->curlRequest(self::URL, [
+            'operationName' => 'createSession',
+            'variables' => [
+                'userId' => '8e558917-c00c-48b5-be43-80477c61ba09',
+                'uri' => 'hitrinakup.com',
+                'agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/136.0.0.0 Safari/537.36 Edg/136.0.0.0',
+                'url' => 'https://hitrinakup.com',
+                'prevSessionId' => null,
+                'code' => null,
+                // "version" => "0.4.30"
+            ],
+            'query' => 'mutation createSession($userId: String!, $uri: String!, $agent: String!, $url: String, $prevSessionId: String, $code: String, $version: String) { createSession( userId: $userId uri: $uri agent: $agent url: $url prevSessionId: $prevSessionId code: $code version: $version ) { id date agent __typename } }',
+        ], [
+            'apiversion: '.$this->getApiVersion(),
+        ]);
+
+        $sessionId = $res['data']['createSession']['id'] ?? null;
+        if (!$sessionId) {
+            // an outdated API version may be the cause
+            $this->forgetSession();
+
+            throw new \Exception('Tuš returned no session id');
+        }
+
+        $this->cache->save($item->set($sessionId)->expiresAfter(3600));
+
+        return $sessionId;
+    }
+
+    /** Makes the next request ask Tuš for both again: an outdated version or session may be why the last answer failed. */
+    private function forgetSession(): void
+    {
+        $this->cache->deleteItems([self::API_VERSION_CACHE_KEY, self::SESSION_ID_CACHE_KEY]);
     }
 
     public function getCategories(): array
@@ -205,6 +206,8 @@ class TusService extends AbstractShopService
         $items = $this->curlRequest(self::URL, $data, $headers);
         $items = $items['data']['getCategories'] ?? false;
         if (!$items) {
+            $this->forgetSession();
+
             throw new \Exception('No categories found');
         }
 

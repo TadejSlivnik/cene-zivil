@@ -18,11 +18,6 @@ class SitemapCommand extends AbstractCommand
         $today = new \DateTime();
         $today->setTimezone(new \DateTimeZone('Europe/Ljubljana'));
 
-        $lastChangePogoji = new \DateTime();
-        $lastChangePogoji->setTimezone(new \DateTimeZone('Europe/Ljubljana'));
-        $lastChangePogoji->setTimestamp(1746261513);
-
-        // Here you would typically generate or update the sitemap.
         $xml = <<<XML
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
@@ -34,13 +29,11 @@ class SitemapCommand extends AbstractCommand
     </url>
     <url>
         <loc>https://www.cene-zivil.si/pravno-obvestilo</loc>
-        <lastmod>{$lastChangePogoji->format(\DateTime::ATOM)}</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.5</priority>
     </url>
     <url>
         <loc>https://www.cene-zivil.si/pogoji-uporabe</loc>
-        <lastmod>{$lastChangePogoji->format(\DateTime::ATOM)}</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.5</priority>
     </url>
