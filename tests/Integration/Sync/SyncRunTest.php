@@ -340,6 +340,21 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame(0, $run->getConsecutiveSkippedBatches());
     }
 
+    public function testNewItemWithATitleMissingIsLeftOutAlone(): void
+    {
+        $sync = new FakeShopSync(Product::SOURCE_DM, [
+            0 => new SyncBatch([$this->item(['productId' => 'dm-bad', 'title' => null]), $this->item()], null),
+        ]);
+
+        $run = $this->runSync($sync);
+
+        self::assertSame(SyncRunStatus::Completed, $run->getStatus());
+        self::assertSame(0, $run->getSkippedBatches());
+        self::assertNotNull($this->findProduct(Product::SOURCE_DM, 'dm-1'));
+        self::assertNull($this->findProduct(Product::SOURCE_DM, 'dm-bad'));
+        self::assertTrue($this->logs->hasErrorThatContains('setTitle'));
+    }
+
     public function testBatchFailingToStoreIsRetriedAndThenSkipped(): void
     {
         // the over-long title fails the flush after ProductUpdater::DB_BATCH items, inside the item's try, which closes the entity manager

@@ -52,7 +52,6 @@ class ProductUpdater
                     $product = new Product();
                     $product->setSource($item['source']);
                     $product->setProductId($item['productId']);
-                    $this->em->persist($product);
                 }
 
                 $product->setTitle($item['title']);
@@ -65,6 +64,8 @@ class ProductUpdater
                 $product->setDiscount($item['discount']);
                 $product->setDeletedAt(null);
                 $product->setPriceUpdatedAt(new \DateTime());
+                // after the setters: a new product that a setter refuses must not be left for the next flush, which would fail on it
+                $this->em->persist($product);
 
                 if ($productPriceChanged) {
                     $this->createProductPriceHistory($product, $item['promotionEndsDate'] ?? null);
