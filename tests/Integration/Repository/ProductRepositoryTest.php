@@ -127,6 +127,27 @@ final class ProductRepositoryTest extends KernelTestCase
         self::assertSame('(?i)(^|[^\p{L}\p{N}])3\.5 [zžźż][iìíîïīį][tťţ][cčćçĉċ][eèéêëēėęě]($|[^\p{L}\p{N}])', ProductRepository::wholeWordPattern('3.5 Žitče'));
     }
 
+    public function testWildcardsInATermAreMatchedLiterally(): void
+    {
+        $percent = $this->createProduct(['title' => 'Zlkakav 100% v prahu']);
+        $this->createProduct(['title' => 'Zlkakav 100 g']);
+        $underscore = $this->createProduct(['title' => 'Zlkakav a_b']);
+        $backslash = $this->createProduct(['title' => 'Zlkakav a\b']);
+
+        self::assertSame([$percent->getId()], $this->ids(null, $this->repository()->findByTerms(['zlkakav', '100%'])));
+        self::assertSame([], $this->repository()->findByTerms(['zlkakav', '%%%']));
+        self::assertSame([$underscore->getId()], $this->ids(null, $this->repository()->findByTerms(['zlkakav', 'a_b'])));
+        self::assertSame([$backslash->getId()], $this->ids(null, $this->repository()->findByTerms(['zlkakav', 'a\b'])));
+        self::assertSame([], $this->repository()->partialMatchIds(['100%'], [$percent->getId()]));
+    }
+
+    public function testWildcardIsNotAWholeEan(): void
+    {
+        $product = $this->createProduct(['title' => 'Brez kode v imenu', 'ean' => ',3830000000999,']);
+
+        self::assertSame([$product->getId() => true], $this->repository()->partialMatchIds(['%'], [$product->getId()]));
+    }
+
     public function testCountBySource(): void
     {
         $this->createProduct(['title' => 'counttest a', 'source' => Product::SOURCE_MERCATOR]);

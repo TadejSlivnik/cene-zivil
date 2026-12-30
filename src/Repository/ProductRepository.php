@@ -101,7 +101,7 @@ class ProductRepository extends EntityRepository
     {
         $conditions = [];
         foreach ($terms as $k => $term) {
-            $qb->setParameter("word$k", self::wholeWordPattern($term))->setParameter("eanWord$k", "%,$term,%");
+            $qb->setParameter("word$k", self::wholeWordPattern($term))->setParameter("eanWord$k", '%,'.self::escapeLike($term).',%');
             $conditions[] = "(REGEXP(p.title, :word$k) = 1 OR p.ean LIKE :eanWord$k)";
         }
 
@@ -121,14 +121,21 @@ class ProductRepository extends EntityRepository
         }
     }
 
+    /** The term as LIKE matches it literally: %, _ and \ have a meaning there. */
+    private static function escapeLike(string $term): string
+    {
+        return addcslashes($term, '%_\\');
+    }
+
     private function applyTerms(QueryBuilder $qb, array $terms): void
     {
         foreach ($terms as $k => $term) {
+            $like = self::escapeLike($term);
             $qb->andWhere($qb->expr()->orX(
                 $qb->expr()->like('p.title', ":termA$k"),
                 $qb->expr()->like('p.ean', ":termB$k")
             ));
-            $qb->setParameter("termA$k", "%$term%")->setParameter("termB$k", "%,$term,%");
+            $qb->setParameter("termA$k", "%$like%")->setParameter("termB$k", "%,$like,%");
         }
     }
 
