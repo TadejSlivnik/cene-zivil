@@ -141,6 +141,19 @@ final class ProductRepositoryTest extends KernelTestCase
         self::assertSame([], $this->repository()->partialMatchIds(['100%'], [$percent->getId()]));
     }
 
+    public function testPercentageMatchesWithAndWithoutASpace(): void
+    {
+        $joined = $this->createProduct(['title' => 'Zlkakav 100% v prahu', 'unitPrice' => 1.00]);
+        $spaced = $this->createProduct(['title' => 'Zlkakav 100 % v prahu', 'unitPrice' => 2.00]);
+        $longer = $this->createProduct(['title' => 'Zlkakav 2100 % v prahu', 'unitPrice' => 0.50]);
+        $this->createProduct(['title' => 'Zlkakav 100 g']);
+        $ids = [$joined->getId(), $spaced->getId(), $longer->getId()];
+
+        self::assertSame($ids, $this->ids(null, $this->repository()->findByTerms(['zlkakav', '100%'])));
+        self::assertSame([$longer->getId() => true], $this->repository()->partialMatchIds(['zlkakav', '100%'], $ids));
+        self::assertSame(3, array_sum(array_column($this->repository()->countBySource(['zlkakav', '100%']), 'total')));
+    }
+
     public function testWildcardIsNotAWholeEan(): void
     {
         $product = $this->createProduct(['title' => 'Brez kode v imenu', 'ean' => ',3830000000999,']);

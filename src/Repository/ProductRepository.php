@@ -78,7 +78,7 @@ class ProductRepository extends EntityRepository
 
     /**
      * Regular expression that finds $term as a whole word, ignoring case and the accents in LETTER_GROUPS, as the
-     * LIKE search does.
+     * LIKE search does. As there, a percentage matches with and without a space before the %.
      */
     public static function wholeWordPattern(string $term): string
     {
@@ -92,6 +92,7 @@ class ProductRepository extends EntityRepository
         foreach (mb_str_split(mb_strtolower($term)) as $char) {
             $pattern .= $letters[$char] ?? preg_quote($char);
         }
+        $pattern = preg_replace('/(?<=\d)%/', ' ?%', $pattern);
 
         return '(?i)(^|[^\p{L}\p{N}])'.$pattern.'($|[^\p{L}\p{N}])';
     }
@@ -127,14 +128,21 @@ class ProductRepository extends EntityRepository
         return addcslashes($term, '%_\\');
     }
 
+    /** Shops write a percentage as "100%" and as "100 %", so a term like "100%" finds both. */
     private function applyTerms(QueryBuilder $qb, array $terms): void
     {
         foreach ($terms as $k => $term) {
             $like = self::escapeLike($term);
-            $qb->andWhere($qb->expr()->orX(
+            $match = $qb->expr()->orX(
                 $qb->expr()->like('p.title', ":termA$k"),
                 $qb->expr()->like('p.ean', ":termB$k")
-            ));
+            );
+            $spaced = preg_replace('/(?<=\d)%/', ' %', $term);
+            if ($spaced !== $term) {
+                $match->add($qb->expr()->like('p.title', ":termC$k"));
+                $qb->setParameter("termC$k", '%'.self::escapeLike($spaced).'%');
+            }
+            $qb->andWhere($match);
             $qb->setParameter("termA$k", "%$like%")->setParameter("termB$k", "%,$like,%");
         }
     }
