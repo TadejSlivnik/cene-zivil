@@ -110,6 +110,40 @@ final class SyncRunTest extends KernelTestCase
         self::assertSame(2, $this->historyCount($product));
     }
 
+    public function testOfferExtendedAtTheSamePriceMovesItsEndDate(): void
+    {
+        $offer = ['price' => 1.99, 'discount' => 19];
+        $extended = new \DateTime('+6 days');
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$offer, 'promotionEndsDate' => new \DateTime('-1 day')])], null)]));
+        $this->markPromotionHandled();
+
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$offer, 'promotionEndsDate' => $extended])], null)]));
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        $history = $this->getEntityManager()->getRepository(ProductPriceHistory::class)->findOneBy(['product' => $product]);
+        self::assertSame(1, $this->historyCount($product));
+        self::assertSame($extended->format('Y-m-d H:i:s'), $history->getPromotionEndsDate()?->format('Y-m-d H:i:s'));
+        self::assertNull($history->getPromotionHandled());
+    }
+
+    public function testOfferWithoutALaterEndDateKeepsItsHistoryRow(): void
+    {
+        $offer = ['price' => 1.99, 'discount' => 19];
+        $first = new \DateTime('-1 day');
+        $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$offer, 'promotionEndsDate' => $first])], null)]));
+        $this->markPromotionHandled();
+
+        foreach ([$first, new \DateTime('-2 days')] as $endsDate) {
+            $this->runSync(new FakeShopSync(Product::SOURCE_DM, [0 => new SyncBatch([$this->item([...$offer, 'promotionEndsDate' => $endsDate])], null)]));
+        }
+
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        $history = $this->getEntityManager()->getRepository(ProductPriceHistory::class)->findOneBy(['product' => $product]);
+        self::assertSame(1, $this->historyCount($product));
+        self::assertSame($first->format('Y-m-d H:i:s'), $history->getPromotionEndsDate()?->format('Y-m-d H:i:s'));
+        self::assertNotNull($history->getPromotionHandled());
+    }
+
     public function testItemWithoutUnitPriceKeepsTheStoredOneWhileThePriceIsUnchanged(): void
     {
         $noUnitPrice = ['unit' => null, 'unitPrice' => null, 'unitQuantity' => null];
@@ -518,6 +552,14 @@ final class SyncRunTest extends KernelTestCase
             'unitQuantity' => 1,
             'ean' => ',4058172000001,',
         ], $overrides);
+    }
+
+    /** Marks the promotion of dm-1's only history row handled, as HandlePromotionCommand does once it has ended. */
+    private function markPromotionHandled(): void
+    {
+        $product = $this->findProduct(Product::SOURCE_DM, 'dm-1');
+        $this->getEntityManager()->getRepository(ProductPriceHistory::class)->findOneBy(['product' => $product])->setPromotionHandled(new \DateTime());
+        $this->getEntityManager()->flush();
     }
 
     private function findProduct(string $source, string $productId): ?Product
