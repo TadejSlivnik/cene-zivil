@@ -5,19 +5,25 @@ namespace App\Tests\Unit\Service\Shop;
 use App\Entity\Product;
 use App\Service\MercatorService;
 use App\Tests\Support\Fixtures;
+use Monolog\Handler\TestHandler;
+use Monolog\Logger;
+use Monolog\Processor\PsrLogMessageProcessor;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 final class MercatorServiceTest extends TestCase
 {
     use AssertsNormalizedItems;
 
-    private function service(array $json = [])
+    private function service(array $json = [], LoggerInterface $logger = new NullLogger())
     {
-        return new class($json) extends MercatorService {
+        return new class($json, $logger) extends MercatorService {
             public array $requestedUrls = [];
 
-            public function __construct(private array $json)
+            public function __construct(private array $json, LoggerInterface $logger)
             {
+                parent::__construct($logger);
             }
 
             public function getJson(string $url): array
@@ -62,6 +68,22 @@ final class MercatorServiceTest extends TestCase
         self::assertSame(1.59, $items[1]['regularPrice'], 'a normal price of 0 falls back to the current price');
         self::assertNull($items[1]['discount']);
         self::assertNull($items[1]['ean']);
+    }
+
+    public function testReportsACategoryThatReachesTheLimit(): void
+    {
+        $logs = new TestHandler();
+        $logger = new Logger('test', [$logs], [new PsrLogMessageProcessor()]);
+        $product = Fixtures::json('shops/mercator.json')['products'][0];
+
+        $response = ['products' => array_fill(0, MercatorService::MAX_RESULTS - 1, $product)];
+        $this->service($response, $logger)->getProductsData('14535405');
+        self::assertSame([], $logs->getRecords(), 'the category is below the limit');
+
+        $response = ['products' => array_fill(0, MercatorService::MAX_RESULTS, $product)];
+        $items = $this->service($response, $logger)->getProductsData('14535405');
+        self::assertCount(MercatorService::MAX_RESULTS, $items, 'the returned products are kept');
+        self::assertTrue($logs->hasError("Sync mercator: a category reached the product limit, read further pages in MercatorService\nCategory 14535405: 1750 products"));
     }
 
     public function testEmptyResponseThrows(): void

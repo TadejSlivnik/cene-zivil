@@ -3,13 +3,24 @@
 namespace App\Service;
 
 use App\Entity\Product;
+use Psr\Log\LoggerInterface;
 
 class MercatorService extends AbstractShopService
 {
+    /** Products asked for per category. */
+    public const MAX_RESULTS = 1750;
+
+    public function __construct(
+        private readonly LoggerInterface $logger,
+    ) {
+    }
+
+    /**
+     * Reports a category that fills the limit, because it may have more products; the ones returned are still stored.
+     */
     public function getProductsData(string $category): array
     {
-        $itemsPerPage = 1750;
-        $url = "https://mercatoronline.si/products/browseProducts/getProducts?limit=$itemsPerPage&offset=0&filterData[categories]=$category";
+        $url = 'https://mercatoronline.si/products/browseProducts/getProducts?limit='.self::MAX_RESULTS."&offset=0&filterData[categories]=$category";
 
         $items = $this->getJson($url);
         if (!$items) {
@@ -18,6 +29,13 @@ class MercatorService extends AbstractShopService
 
         $data = [];
         $items = $items['products'];
+        if (count($items) >= self::MAX_RESULTS) {
+            // the details stay off the first line, which is what Discord deduplicates on
+            $this->logger->error("Sync mercator: a category reached the product limit, read further pages in MercatorService\nCategory {category}: {returned} products", [
+                'category' => $category,
+                'returned' => count($items),
+            ]);
+        }
         foreach ($items as $item) {
             if (!isset($item['data'])) {
                 continue;
