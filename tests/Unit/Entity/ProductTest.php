@@ -3,7 +3,6 @@
 namespace App\Tests\Unit\Entity;
 
 use App\Entity\Product;
-use App\Entity\ProductPriceHistory;
 use PHPUnit\Framework\TestCase;
 
 final class ProductTest extends TestCase
@@ -36,18 +35,6 @@ final class ProductTest extends TestCase
         self::assertSame(['4066447521153', '3838900940273'], array_values($product->getEanArray()));
     }
 
-    public function testIsUpToDateWithinSevenDays(): void
-    {
-        $product = new Product();
-        self::assertFalse($product->isUpToDate());
-
-        $product->setPriceUpdatedAt(new \DateTime('-6 days'));
-        self::assertTrue($product->isUpToDate());
-
-        $product->setPriceUpdatedAt(new \DateTime('-8 days'));
-        self::assertFalse($product->isUpToDate());
-    }
-
     public function testUpdatedToday(): void
     {
         $product = new Product();
@@ -58,20 +45,5 @@ final class ProductTest extends TestCase
 
         $product->setPriceUpdatedAt(new \DateTime('-1 day'));
         self::assertFalse($product->updatedToday());
-    }
-
-    public function testPriceHistoryAssociationIsKeptInSync(): void
-    {
-        $product = new Product();
-        $history = new ProductPriceHistory();
-
-        $product->addPriceHistory($history);
-        $product->addPriceHistory($history);
-        self::assertSame(1, $product->getPriceHistoriesCount());
-        self::assertSame($product, $history->getProduct());
-
-        $product->removePriceHistory($history);
-        self::assertSame(0, $product->getPriceHistoriesCount());
-        self::assertNull($history->getProduct());
     }
 }

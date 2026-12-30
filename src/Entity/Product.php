@@ -237,15 +237,6 @@ class Product
         return null !== $this->source ? (self::SOURCES[$this->source] ?? null) : null;
     }
 
-    public function isUpToDate(): bool
-    {
-        if (null === $this->getPriceUpdatedAt()) {
-            return false;
-        }
-
-        return $this->getPriceUpdatedAt()->diff(new \DateTime())->days < 7;
-    }
-
     public function updatedToday(): bool
     {
         if (null === $this->getPriceUpdatedAt()) {
@@ -270,33 +261,5 @@ class Product
     public function getPriceHistories()
     {
         return $this->priceHistories;
-    }
-
-    public function getPriceHistoriesCount(): int
-    {
-        return $this->priceHistories->count();
-    }
-
-    public function addPriceHistory(ProductPriceHistory $priceHistory): self
-    {
-        if (!$this->priceHistories->contains($priceHistory)) {
-            $this->priceHistories[] = $priceHistory;
-            $priceHistory->setProduct($this);
-        }
-
-        return $this;
-    }
-
-    public function removePriceHistory(ProductPriceHistory $priceHistory): self
-    {
-        if ($this->priceHistories->contains($priceHistory)) {
-            $this->priceHistories->removeElement($priceHistory);
-            // set the owning side to null (unless already changed)
-            if ($priceHistory->getProduct() === $this) {
-                $priceHistory->setProduct(null);
-            }
-        }
-
-        return $this;
     }
 }

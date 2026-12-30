@@ -13,13 +13,13 @@ final class TusServiceTest extends TestCase
 {
     use AssertsNormalizedItems;
 
-    private function service(array $itemsResponse, ArrayAdapter $cache = new ArrayAdapter())
+    private function service(array $itemsResponse, ArrayAdapter $cache = new ArrayAdapter(), array $firstResponses = [])
     {
-        return new class($cache, $itemsResponse) extends TusService {
+        return new class($cache, $itemsResponse, $firstResponses) extends TusService {
             /** @var list<array{operation: string, headers: array}> */
             public array $requests = [];
 
-            public function __construct(ArrayAdapter $cache, private array $itemsResponse)
+            public function __construct(ArrayAdapter $cache, private array $itemsResponse, private array $firstResponses)
             {
                 parent::__construct($cache);
             }
@@ -27,6 +27,9 @@ final class TusServiceTest extends TestCase
             public function curlRequest(string $url, array $data = [], array $headers = []): ?array
             {
                 $this->requests[] = ['operation' => $data['operationName'], 'headers' => $headers];
+                if (!empty($this->firstResponses[$data['operationName']])) {
+                    return array_shift($this->firstResponses[$data['operationName']]);
+                }
 
                 return match ($data['operationName']) {
                     'getApiVersion' => ['data' => ['getApiVersion' => '0.4.30']],
@@ -149,5 +152,73 @@ final class TusServiceTest extends TestCase
         $this->expectExceptionMessageIs('No items found for category: A / B (unexpected response)');
 
         $this->service([])->getProductsData('A', 'B');
+    }
+
+    public function testMissingSessionIdIsAskedForAgain(): void
+    {
+        $service = $this->service(Fixtures::json('shops/tus.json'), firstResponses: [
+            'createSession' => [['data' => ['createSession' => null]]],
+        ]);
+
+        $this->assertFailsOnceThenAsksAgain($service, 'Tuš returned no session id');
+
+        self::assertSame(
+            ['getApiVersion', 'createSession', 'getApiVersion', 'createSession', 'getItemsForSelectedSubCategory'],
+            array_column($service->requests, 'operation')
+        );
+    }
+
+    public function testMissingApiVersionIsAskedForAgain(): void
+    {
+        $service = $this->service(Fixtures::json('shops/tus.json'), firstResponses: [
+            'getApiVersion' => [['data' => null]],
+        ]);
+
+        $this->assertFailsOnceThenAsksAgain($service, 'Tuš returned no API version');
+
+        self::assertSame(
+            ['getApiVersion', 'getApiVersion', 'createSession', 'getItemsForSelectedSubCategory'],
+            array_column($service->requests, 'operation')
+        );
+    }
+
+    public function testFailedAnswerSignsInAgain(): void
+    {
+        $service = $this->service(Fixtures::json('shops/tus.json'), firstResponses: [
+            'getItemsForSelectedSubCategory' => [['errors' => [['message' => 'Session expired']]]],
+        ]);
+
+        $this->assertFailsOnceThenAsksAgain($service, 'No items found for category: A / B (GraphQL error: Session expired)');
+
+        self::assertSame(
+            [
+                'getApiVersion', 'createSession', 'getItemsForSelectedSubCategory',
+                'getApiVersion', 'createSession', 'getItemsForSelectedSubCategory',
+            ],
+            array_column($service->requests, 'operation')
+        );
+    }
+
+    public function testEmptySubCategoryKeepsTheSession(): void
+    {
+        $service = $this->service(['data' => ['getItemsForSelectedSubCategory' => null]]);
+        $service->getProductsData('A', 'B');
+        $service->getProductsData('A', 'C');
+
+        $requests = array_count_values(array_column($service->requests, 'operation'));
+        self::assertSame(1, $requests['getApiVersion']);
+        self::assertSame(1, $requests['createSession']);
+    }
+
+    private function assertFailsOnceThenAsksAgain(TusService $service, string $message): void
+    {
+        try {
+            $service->getProductsData('A', 'B');
+            self::fail('the first call did not throw');
+        } catch (\Exception $e) {
+            self::assertSame($message, $e->getMessage());
+        }
+
+        $service->getProductsData('A', 'B');
     }
 }

@@ -13,8 +13,8 @@ use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 /**
  * Resets a product to its regular price once its promotion has ended (promotionEndsDate before today's midnight;
- * only the Lidl sync records an end date). It runs while the night's syncs may still be running, so it resets a
- * promotion only while it is the product's newest price-history row and no sync has stored the product since it
+ * only the Lidl and Spar syncs record an end date). It runs while the night's syncs may still be running, so it resets
+ * a promotion only while it is the product's newest price-history row and no sync has stored the product since it
  * ended: otherwise the sync stored the shop's current price. Every ended promotion is marked handled, reset or not.
  */
 class HandlePromotionCommand extends AbstractCommand

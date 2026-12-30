@@ -6,8 +6,8 @@
 			<span><strong class="font-semibold text-gray-900">Vpišite vsaj {{ constant('App\\Controller\\IndexController::MIN_QUERY_LENGTH') }} znake.</strong> Do takrat so prikazani najbolj znižani izdelki.</span>
 		</p>
 	{% endif %}
-	<div class="flex items-center wide:items-end justify-between gap-3 py-1.5 wide:py-0 wide:mb-3">
-		<div>
+	<div class="flex flex-wrap items-center wide:items-end justify-between gap-3 py-1.5 wide:py-0 wide:mb-3">
+		<div class="grow basis-24 min-w-0">
 			<h2 id="results-heading" tabindex="-1" class="text-lg font-semibold text-gray-900 {{ terms ? 'max-wide:sr-only' : 'max-wide:text-base' }}">
 				{%- if terms %}»{{ terms|join(' ') }}«{% else %}Najbolj znižani izdelki{% endif -%}
 			</h2>
@@ -73,7 +73,7 @@
 					<div class="row-title">
 						<strong data-row-title class="text-sm font-semibold text-gray-900">
 							{%- if product.url starts with 'https://' or product.url starts with 'http://' -%}
-								<a href="{{ product.url }}" target="_blank" rel="nofollow noopener noreferrer" class="hover:underline">{{ product.title }}</a>
+								<a href="{{ product.url }}" target="_blank" rel="nofollow noopener noreferrer" class="py-1 hover:underline">{{ product.title }}</a>
 							{%- else -%}
 								{{ product.title }}
 							{%- endif -%}
