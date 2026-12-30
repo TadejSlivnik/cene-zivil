@@ -59,7 +59,8 @@ function render(s) {
         el.setAttribute('aria-pressed', none ? 'true' : 'false');
     });
 
-    document.querySelectorAll('[data-discount-toggle]').forEach((el) => {
+    // Without a search term the switch is disabled and stays as the server rendered it: on.
+    document.querySelectorAll('[data-discount-toggle]:not([disabled])').forEach((el) => {
         el.setAttribute('aria-checked', String(s.d));
     });
 
