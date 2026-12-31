@@ -164,6 +164,34 @@ final class IndexControllerTest extends WebTestCase
         self::assertSame(1, $counts[0]->getCount());
     }
 
+    public function testNewTermInTwoSpellingsSharesOneRow(): void
+    {
+        $this->client->request('GET', '/', ['q' => 'čaj caj']);
+
+        self::assertResponseIsSuccessful();
+        $counts = $this->getEntityManager()->getRepository(SearchTermCount::class)->findAll();
+        self::assertCount(1, $counts);
+        self::assertSame('čaj', $counts[0]->getSearchTerm());
+        self::assertSame(2, $counts[0]->getCount());
+        self::assertNotNull($counts[0]->getCreatedAt());
+        self::assertNotNull($counts[0]->getUpdatedAt());
+    }
+
+    public function testStoredTermKeepsItsFirstDate(): void
+    {
+        $this->getEntityManager()->getConnection()->executeStatement(
+            "INSERT INTO search_term_count (search_term, count, created_at, updated_at) VALUES ('caj', 1, '2026-01-01 10:00:00', '2026-01-02 10:00:00')",
+        );
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+
+        $counts = $this->getEntityManager()->getRepository(SearchTermCount::class)->findAll();
+        self::assertCount(1, $counts);
+        self::assertSame(2, $counts[0]->getCount());
+        self::assertSame('2026-01-01 10:00:00', $counts[0]->getCreatedAt()->format('Y-m-d H:i:s'));
+        self::assertGreaterThan(new \DateTime('-1 minute'), $counts[0]->getUpdatedAt());
+    }
+
     public function testTwoLetterTermWithCaronIsNotCounted(): void
     {
         $this->client->request('GET', '/', ['q' => 'čr mleko']);
