@@ -1,4 +1,8 @@
 {% extends 'base.html.twig' %}
+
+{# The legal and error pages use no script. #}
+{% block javascripts %}{% endblock %}
+
 {% block body %}
     <main class="flex-grow w-full sm:container sm:mx-auto">
         <div class="max-w-300 mx-auto mt-10 mb-20">
