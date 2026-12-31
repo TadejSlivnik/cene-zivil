@@ -8,6 +8,14 @@
 
 		<p>Na tej strani ni ničesar. Morda ste vtipkali napačen naslov.</p>
 
+		<form role="search" method="get" action="{{ path('index') }}" class="flex items-end pt-4 pb-2">
+			<div class="grow min-w-0">
+				<label for="q" class="block mb-1 text-sm font-medium text-gray-500">Izdelek ali črtna koda</label>
+				<input id="q" name="q" type="search" placeholder="Npr. mleko, kava, jajca" enterkeyhint="search" autocomplete="off" class="block w-full h-11 wide:h-[46px] px-3 text-base text-gray-900 bg-white border border-gray-300 rounded-l-lg placeholder:text-gray-500 focus:border-red-600 focus:ring-red-600">
+			</div>
+			<button type="submit" class="inline-flex items-center justify-center h-11 wide:h-[46px] shrink-0 px-4 wide:px-5 text-base font-semibold text-white bg-red-600 rounded-r-lg hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Poišči</button>
+		</form>
+
 		<p>
 			<a href="{{ path('index') }}" class="font-medium text-blue-600 underline">Vrnite se na začetno stran</a>
 		</p>
