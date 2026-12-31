@@ -40,9 +40,12 @@
     <body class="flex flex-col min-h-screen bg-white text-gray-900">
         {% block body %}{% endblock %}
         <footer class="border-t border-gray-200 px-4 py-5 text-center text-sm text-gray-500">
-            © {{ "now"|date("Y") }} Cene živil · Informativna primerjava ·
-            <a href="{{ path('disclaimer') }}" class="underline hover:text-gray-700">Pravno obvestilo</a> ·
-            <a href="{{ path('terms_of_use') }}" class="underline hover:text-gray-700">Pogoji uporabe</a>
+            <span class="max-wide:block">© {{ "now"|date("Y") }} Cene živil · Informativna primerjava</span><span class="max-wide:hidden"> · </span>
+            <span class="max-wide:mt-2 max-wide:flex max-wide:flex-wrap max-wide:justify-center max-wide:gap-x-4 max-wide:gap-y-2">
+                <a href="{{ path('disclaimer') }}" class="inline-block underline hover:text-gray-700">Pravno obvestilo</a><span class="max-wide:hidden"> · </span>
+                <a href="{{ path('terms_of_use') }}" class="inline-block underline hover:text-gray-700">Pogoji uporabe</a><span class="max-wide:hidden"> · </span>
+                <a href="{{ path('disclaimer', {_fragment: 'piskotki-in-zasebnost'}) }}" class="inline-block underline hover:text-gray-700">Piškotki in zasebnost</a>
+            </span>
         </footer>
     </body>
 </html>
