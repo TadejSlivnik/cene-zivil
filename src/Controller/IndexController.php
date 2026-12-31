@@ -107,7 +107,6 @@ class IndexController extends AbstractController
                 });
                 if ($searchTerms) {
                     $em->getRepository(SearchTermCount::class)->addSearchTerms($searchTerms);
-                    $em->clear();
                 }
             }
         }

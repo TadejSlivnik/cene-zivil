@@ -24,29 +24,8 @@ class SearchTermCount
         return $this->searchTerm;
     }
 
-    public function setSearchTerm(string $searchTerm): self
-    {
-        $this->searchTerm = $searchTerm;
-
-        return $this;
-    }
-
     public function getCount(): ?int
     {
         return $this->count;
-    }
-
-    public function setCount(int $count): self
-    {
-        $this->count = $count;
-
-        return $this;
-    }
-
-    public function incrementCount(): self
-    {
-        ++$this->count;
-
-        return $this;
     }
 }
