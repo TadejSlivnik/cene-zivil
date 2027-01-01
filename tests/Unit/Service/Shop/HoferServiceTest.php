@@ -32,8 +32,9 @@ final class HoferServiceTest extends TestCase
     public function testParsesPage(): void
     {
         $service = $this->service(Fixtures::json('shops/hofer.json'));
-        $items = $service->getProductsData(2);
+        ['items' => $items, 'total' => $total] = $service->getProductsData(2);
 
+        self::assertSame(2, $total);
         self::assertStringContainsString('limit=60&offset=120', $service->requestedUrls[0]);
         self::assertCount(2, $items);
         $this->assertNormalizedItems($items);
@@ -55,7 +56,7 @@ final class HoferServiceTest extends TestCase
 
     public function testProductWithoutComparisonPriceIsSoldPerPiece(): void
     {
-        $items = $this->service(Fixtures::json('shops/hofer.json'))->getProductsData(0);
+        $items = $this->service(Fixtures::json('shops/hofer.json'))->getProductsData(0)['items'];
 
         self::assertSame('Vžigalnik', $items[1]['title']);
         self::assertSame(['kos', 1], [$items[1]['unit'], $items[1]['unitQuantity']]);
@@ -79,5 +80,12 @@ final class HoferServiceTest extends TestCase
         $this->expectExceptionMessageIs('No data found');
 
         $this->service([])->getProductsData(0);
+    }
+
+    public function testResponseWithoutATotalThrows(): void
+    {
+        $this->expectExceptionMessageIs('No data found');
+
+        $this->service(['data' => []])->getProductsData(0);
     }
 }

@@ -43,7 +43,7 @@ final class SeedResponseParser
                 {
                     return $this->response;
                 }
-            })->getProductsData(0),
+            })->getProductsData(0)['items'],
             Product::SOURCE_LIDL => $this->parseLidl($response),
             Product::SOURCE_MERCATOR => (new class($response) extends MercatorService {
                 public function __construct(private array $response)
@@ -75,7 +75,7 @@ final class SeedResponseParser
             }
         };
 
-        return $service->parseItems($service->getPage(1));
+        return $service->parseItems($service->getPage(1)['items']);
     }
 
     private function parseSpar(array $response): array

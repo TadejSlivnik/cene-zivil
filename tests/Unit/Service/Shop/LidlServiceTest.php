@@ -5,6 +5,7 @@ namespace App\Tests\Unit\Service\Shop;
 use App\Entity\Product;
 use App\Service\LidlService;
 use App\Tests\Support\Fixtures;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class LidlServiceTest extends TestCase
@@ -34,15 +35,15 @@ final class LidlServiceTest extends TestCase
     {
         $service = $this->service($response);
 
-        return $service->parseItems($service->getPage(1));
+        return $service->parseItems($service->getPage(1)['items']);
     }
 
     public function testParsesPage(): void
     {
         $service = $this->service(Fixtures::json('shops/lidl.json'));
-        $items = $service->parseItems($service->getPage(3));
+        $items = $service->parseItems($service->getPage(3)['items']);
 
-        self::assertStringContainsString('offset=200&fetchsize=100', $service->requestedUrls[0]);
+        self::assertStringContainsString('offset=120&fetchsize=60', $service->requestedUrls[0]);
         self::assertCount(3, $items, 'items without a title are skipped');
         $this->assertNormalizedItems($items);
 
@@ -78,6 +79,34 @@ final class LidlServiceTest extends TestCase
         self::assertNull($items[1]['promotionEndsDate']);
     }
 
+    #[DataProvider('regionsPrices')]
+    public function testLidlPlusOldPriceComesFromTheRegion(array $regionsPrices): void
+    {
+        $items = $this->items(['numFound' => 1, 'items' => [[
+            'gridbox' => [
+                'id' => '11000088',
+                'meta' => ['fullTitle' => 'Veganski namaz'],
+                'data' => [
+                    'canonicalPath' => '/p/veganski-namaz/p11000088',
+                    'lidlPlus' => [['price' => ['price' => 1.49, 'basePrice' => ['text' => '1 kg = 9,93']]]],
+                    'price' => ['currencyCode' => 'EUR'],
+                    'regionsPrices' => $regionsPrices,
+                ],
+            ],
+        ]]]);
+
+        self::assertSame([1.49, 1.99, 25], [$items[0]['price'], $items[0]['regularPrice'], $items[0]['discount']]);
+        self::assertSame(['kg', 9.93], [$items[0]['unit'], $items[0]['unitPrice']]);
+    }
+
+    public static function regionsPrices(): iterable
+    {
+        $prices = ['currentLidlPlusPrice' => ['price' => ['price' => 1.49, 'oldPrice' => 1.99, 'discount' => ['percentageDiscount' => 25]]]];
+
+        yield 'by region' => [['1' => $prices]];
+        yield 'one region' => [$prices];
+    }
+
     public function testProductWithoutBasePriceIsSoldPerPiece(): void
     {
         $items = $this->items(Fixtures::json('shops/lidl.json'));
@@ -96,7 +125,7 @@ final class LidlServiceTest extends TestCase
 
     public function testFirstOfSeveralLidlPlusOffersIsUsed(): void
     {
-        $items = $this->items(['items' => [[
+        $items = $this->items(['numFound' => 1, 'items' => [[
             'gridbox' => [
                 'id' => '11000077',
                 'meta' => ['fullTitle' => 'Jogurt'],
@@ -116,9 +145,25 @@ final class LidlServiceTest extends TestCase
         self::assertSame(0.79, $items[0]['regularPrice']);
     }
 
-    public function testPagePastTheEndIsEmpty(): void
+    public function testShortLastPageIsReturnedWithTheTotal(): void
     {
-        self::assertSame([], $this->service(['numFound' => 200, 'items' => []])->getPage(3));
+        $entries = array_fill(0, 39, []);
+
+        self::assertSame(['items' => $entries, 'total' => 279], $this->service(['numFound' => 279, 'items' => $entries])->getPage(5));
+    }
+
+    public function testShortPageBeforeTheEndThrows(): void
+    {
+        $this->expectExceptionMessageIs('Lidl returned 40 of the 60 products asked for at offset 0, before the end of its 279 products.');
+
+        $this->service(['numFound' => 279, 'items' => array_fill(0, 40, [])])->getPage(1);
+    }
+
+    public function testResponseWithoutATotalThrows(): void
+    {
+        $this->expectExceptionMessageIs('No data found.');
+
+        $this->service(['items' => []])->getPage(1);
     }
 
     public function testFailedResponseThrows(): void
