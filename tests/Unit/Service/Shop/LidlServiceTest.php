@@ -5,6 +5,7 @@ namespace App\Tests\Unit\Service\Shop;
 use App\Entity\Product;
 use App\Service\LidlService;
 use App\Tests\Support\Fixtures;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class LidlServiceTest extends TestCase
@@ -76,6 +77,34 @@ final class LidlServiceTest extends TestCase
         self::assertSame(25, $items[1]['discount'], 'percentageDiscount from the API is used as-is');
         self::assertSame('l', $items[1]['unit']);
         self::assertNull($items[1]['promotionEndsDate']);
+    }
+
+    #[DataProvider('regionsPrices')]
+    public function testLidlPlusOldPriceComesFromTheRegion(array $regionsPrices): void
+    {
+        $items = $this->items(['numFound' => 1, 'items' => [[
+            'gridbox' => [
+                'id' => '11000088',
+                'meta' => ['fullTitle' => 'Veganski namaz'],
+                'data' => [
+                    'canonicalPath' => '/p/veganski-namaz/p11000088',
+                    'lidlPlus' => [['price' => ['price' => 1.49, 'basePrice' => ['text' => '1 kg = 9,93']]]],
+                    'price' => ['currencyCode' => 'EUR'],
+                    'regionsPrices' => $regionsPrices,
+                ],
+            ],
+        ]]]);
+
+        self::assertSame([1.49, 1.99, 25], [$items[0]['price'], $items[0]['regularPrice'], $items[0]['discount']]);
+        self::assertSame(['kg', 9.93], [$items[0]['unit'], $items[0]['unitPrice']]);
+    }
+
+    public static function regionsPrices(): iterable
+    {
+        $prices = ['currentLidlPlusPrice' => ['price' => ['price' => 1.49, 'oldPrice' => 1.99, 'discount' => ['percentageDiscount' => 25]]]];
+
+        yield 'by region' => [['1' => $prices]];
+        yield 'one region' => [$prices];
     }
 
     public function testProductWithoutBasePriceIsSoldPerPiece(): void

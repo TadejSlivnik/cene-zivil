@@ -65,6 +65,10 @@ class LidlService extends AbstractShopService
             if ($item['lidlPlus']) {
                 // with several Lidl Plus offers, the first one is used
                 $priceData = $item['lidlPlus'][0]['price'];
+                // its old price and discount come with the prices per region
+                $regions = $item['regionsPrices'] ?? [];
+                $regionPrice = $regions['currentLidlPlusPrice'] ?? array_column($regions, 'currentLidlPlusPrice')[0] ?? [];
+                $priceData += array_intersect_key($regionPrice['price'] ?? [], ['oldPrice' => true, 'discount' => true]);
             } else {
                 $priceData = $item['price'];
             }
