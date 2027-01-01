@@ -22,7 +22,9 @@ final class HoferSync implements ShopSync
 
     public function fetch(int $cursor): SyncBatch
     {
-        return SyncBatch::fromPage($this->hoferService->getProductsData($cursor), $cursor, HoferService::ITEMS_PER_PAGE);
+        $page = $this->hoferService->getProductsData($cursor);
+
+        return SyncBatch::fromTotal($page['items'], $cursor, HoferService::ITEMS_PER_PAGE, $page['total']);
     }
 
     public function getDelayMs(): int

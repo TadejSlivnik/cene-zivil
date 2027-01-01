@@ -8,20 +8,26 @@ class HoferService extends AbstractShopService
 {
     public const ITEMS_PER_PAGE = 60; // Max allowed by the API
 
+    /**
+     * A page's products, and the number of products in the whole catalog. A page before the last one can have fewer
+     * than ITEMS_PER_PAGE.
+     *
+     * @return array{items: list<array>, total: int}
+     */
     public function getProductsData(int $page): array
     {
         $limit = self::ITEMS_PER_PAGE;
         $offset = $page * $limit;
         $url = "https://api.hofer.si/v3/product-search?currency=EUR&serviceType=walk-in&limit=$limit&offset=$offset&sort=relevance";
 
-        $items = $this->getJson($url);
-        if (!$items) {
+        $response = $this->getJson($url);
+        $total = $response['meta']['pagination']['totalCount'] ?? null;
+        if (!is_int($total)) {
             throw new \Exception('No data found');
         }
 
         $data = [];
-        $items = $items['data'];
-        foreach ($items as $item) {
+        foreach ($response['data'] as $item) {
             $title = implode(', ', array_filter([$item['brandName'], $item['name']]));
 
             $price = (float) ($item['price']['amount'] / 100.0);
@@ -54,7 +60,7 @@ class HoferService extends AbstractShopService
             ];
         }
 
-        return $data;
+        return ['items' => $data, 'total' => $total];
     }
 
     protected function streamContext()

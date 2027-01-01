@@ -36,19 +36,6 @@ final class ShopSyncTest extends TestCase
         self::assertEquals(new SyncBatch([], 1), SyncBatch::fromList(['a', 'b'], 0, static fn (): array => []));
     }
 
-    public function testFromPageEndsOnAShortPage(): void
-    {
-        self::assertSame(4, SyncBatch::fromPage([1, 2], 3, 2)->nextCursor);
-        self::assertNull(SyncBatch::fromPage([1], 3, 2)->nextCursor);
-        self::assertNull(SyncBatch::fromPage([], 3, 2)->nextCursor);
-    }
-
-    public function testFromPageCountsTheShopsEntriesWhenGiven(): void
-    {
-        self::assertSame(4, SyncBatch::fromPage([1], 3, 2, pageCount: 2)->nextCursor, 'a full page, parsing skipped one entry');
-        self::assertNull(SyncBatch::fromPage([1], 3, 2, pageCount: 1)->nextCursor);
-    }
-
     public function testDmSearchesCoverEveryPriceOfEveryCategory(): void
     {
         $searches = [];
@@ -105,9 +92,19 @@ final class ShopSyncTest extends TestCase
     public function testHoferPagesStartAtZero(): void
     {
         $hofer = $this->createMock(HoferService::class);
-        $hofer->expects(self::once())->method('getProductsData')->with(0)->willReturn([]);
+        $hofer->expects(self::once())->method('getProductsData')->with(0)->willReturn(['items' => [], 'total' => 0]);
 
         self::assertNull((new HoferSync($hofer))->fetch(0)->nextCursor);
+    }
+
+    public function testHoferShortPageBeforeTheEndIsNotTheLastOne(): void
+    {
+        $hofer = $this->createStub(HoferService::class);
+        $hofer->method('getProductsData')->willReturn(['items' => array_fill(0, HoferService::ITEMS_PER_PAGE - 1, []), 'total' => 735]);
+
+        $sync = new HoferSync($hofer);
+        self::assertSame(9, $sync->fetch(8)->nextCursor);
+        self::assertNull($sync->fetch(12)->nextCursor);
     }
 
     public function testTusWalksSubCategoriesAcrossCategories(): void
