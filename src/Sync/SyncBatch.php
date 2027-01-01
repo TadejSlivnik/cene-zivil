@@ -37,4 +37,13 @@ final readonly class SyncBatch
     {
         return new self($items, ($pageCount ?? count($items)) < $pageSize ? null : $cursor + 1);
     }
+
+    /**
+     * For paginated shops that send the size of their catalog: the page that reaches $total is the last one, however
+     * many items it has.
+     */
+    public static function fromTotal(array $items, int $cursor, int $pageSize, int $total): self
+    {
+        return new self($items, ($cursor + 1) * $pageSize < $total ? $cursor + 1 : null);
+    }
 }

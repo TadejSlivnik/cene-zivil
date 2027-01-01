@@ -23,9 +23,9 @@ final class LidlSync implements ShopSync
     public function fetch(int $cursor): SyncBatch
     {
         // Lidl's pages start at 1
-        $entries = $this->lidlService->getPage($cursor + 1);
+        $page = $this->lidlService->getPage($cursor + 1);
 
-        return SyncBatch::fromPage($this->lidlService->parseItems($entries), $cursor, LidlService::ITEMS_PER_PAGE, count($entries));
+        return SyncBatch::fromTotal($this->lidlService->parseItems($page['items']), $cursor, LidlService::ITEMS_PER_PAGE, $page['total']);
     }
 
     public function getDelayMs(): int
@@ -35,7 +35,7 @@ final class LidlSync implements ShopSync
 
     public function getDeleteProductsOlderThanDays(): ?int
     {
-        // the old sync command never soft-deleted Lidl products either
+        // Lidl lists most products only for a while, and a price can still be right after that
         return null;
     }
 }

@@ -75,7 +75,7 @@ final class SeedResponseParser
             }
         };
 
-        return $service->parseItems($service->getPage(1));
+        return $service->parseItems($service->getPage(1)['items']);
     }
 
     private function parseSpar(array $response): array
