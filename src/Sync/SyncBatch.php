@@ -30,11 +30,11 @@ final readonly class SyncBatch
     }
 
     /**
-     * For paginated shops: a page with fewer than $pageSize entries is the last one. Pass $pageCount, the number of
-     * entries the shop returned, when parsing skipped some of them: the page may be full even if fewer items are left.
+     * For paginated shops that send the size of their catalog: the page that reaches $total is the last one, however
+     * many items it has.
      */
-    public static function fromPage(array $items, int $cursor, int $pageSize, ?int $pageCount = null): self
+    public static function fromTotal(array $items, int $cursor, int $pageSize, int $total): self
     {
-        return new self($items, ($pageCount ?? count($items)) < $pageSize ? null : $cursor + 1);
+        return new self($items, ($cursor + 1) * $pageSize < $total ? $cursor + 1 : null);
     }
 }

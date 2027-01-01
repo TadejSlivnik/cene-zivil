@@ -6,12 +6,17 @@ use App\Entity\Product;
 
 class LidlService extends AbstractShopService
 {
-    // Lidl API supports fetching a maximum of 100 items per request
-    public const ITEMS_PER_PAGE = 100;
+    /** The most entries Lidl's API returns per request, however many are asked for. */
+    public const ITEMS_PER_PAGE = 60;
 
     /**
-     * The raw entries of a result page, up to ITEMS_PER_PAGE of them. Pagination counts these rather than the parsed
-     * items, because parseItems() skips entries.
+     * The raw entries of a result page, and the number of entries in the whole catalog. Lidl sends neither for a page
+     * past the end, so that page throws.
+     *
+     * A page with fewer than ITEMS_PER_PAGE entries before the end of the catalog throws too: Lidl returns fewer per
+     * request than that, and the next page would leave the missing ones out.
+     *
+     * @return array{items: array, total: int}
      */
     public function getPage(int $page): array
     {
@@ -23,14 +28,19 @@ class LidlService extends AbstractShopService
         $offset = ($page - 1) * $itemsPerPage;
         $url = "https://www.lidl.de/q/api/search?offset=$offset&fetchsize=$itemsPerPage&locale=sl_SI&assortment=SI&version=2.1.0";
 
-        $items = $this->getJson($url);
-        $items = $items['items'] ?? null;
-        // a page past the end is an empty list, which ends the run; a response without the items field is a failure
-        if (!is_array($items)) {
+        $response = $this->getJson($url);
+        $items = $response['items'] ?? null;
+        $total = $response['numFound'] ?? null;
+        if (!is_array($items) || !is_int($total)) {
             throw new \Exception('No data found.');
         }
 
-        return $items;
+        $count = count($items);
+        if ($count < $itemsPerPage && $offset + $count < $total) {
+            throw new \Exception("Lidl returned $count of the $itemsPerPage products asked for at offset $offset, before the end of its $total products.");
+        }
+
+        return ['items' => $items, 'total' => $total];
     }
 
     /**
@@ -55,6 +65,10 @@ class LidlService extends AbstractShopService
             if ($item['lidlPlus']) {
                 // with several Lidl Plus offers, the first one is used
                 $priceData = $item['lidlPlus'][0]['price'];
+                // its old price and discount come with the prices per region
+                $regions = $item['regionsPrices'] ?? [];
+                $regionPrice = $regions['currentLidlPlusPrice'] ?? array_column($regions, 'currentLidlPlusPrice')[0] ?? [];
+                $priceData += array_intersect_key($regionPrice['price'] ?? [], ['oldPrice' => true, 'discount' => true]);
             } else {
                 $priceData = $item['price'];
             }

@@ -6,6 +6,7 @@ use App\Entity\Product;
 use App\Entity\ProductPriceHistory;
 use App\Tests\Support\ProductFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Console\Tester\CommandTester;
@@ -94,5 +95,41 @@ final class HandlePromotionCommandTest extends KernelTestCase
         self::assertSame(25, $product->getDiscount());
         self::assertNotNull($em->find(ProductPriceHistory::class, $row->getId())->getPromotionHandled());
         self::assertSame(1, $em->getRepository(ProductPriceHistory::class)->count(['product' => $product]));
+    }
+
+    #[DataProvider('unlistedOffers')]
+    public function testLidlOfferThatIsNoLongerListedIsReset(array $product, ?string $endsDate, bool $reset): void
+    {
+        $product = $this->createProduct([
+            'source' => Product::SOURCE_LIDL, 'price' => 0.89, 'regularPrice' => 1.19, 'discount' => 25, 'unit' => 'kg', 'unitPrice' => 1.78,
+            ...$product, 'priceUpdatedAt' => new \DateTime($product['priceUpdatedAt']),
+        ]);
+        $row = $this->createPriceHistory($product, ['promotionEndsDate' => $endsDate ? new \DateTime($endsDate) : null]);
+        // as after the night the offer ended: the sync had stored the product again, so it was left at the offer price
+        $row->setPromotionHandled(new \DateTime());
+        $em = $this->getEntityManager();
+        $em->flush();
+
+        $tester = new CommandTester((new Application(self::$kernel))->find('app:handle:promotions'));
+        foreach (['first run', 'second run'] as $run) {
+            $tester->execute([]);
+            $tester->assertCommandIsSuccessful();
+            $em->clear();
+
+            $stored = $em->find(Product::class, $product->getId());
+            self::assertEqualsWithDelta($reset ? 1.19 : 0.89, $stored->getPrice(), 0.000001, $run);
+            self::assertSame($reset ? null : 25, $stored->getDiscount(), $run);
+            self::assertEqualsWithDelta($reset ? 2.38 : 1.78, $stored->getUnitPrice(), 0.000001, $run);
+            self::assertSame($reset ? 2 : 1, $em->getRepository(ProductPriceHistory::class)->count(['product' => $stored]), $run);
+        }
+    }
+
+    public static function unlistedOffers(): iterable
+    {
+        yield 'stored after its end date, then dropped' => [['priceUpdatedAt' => '-5 days'], '-7 days', true];
+        yield 'without an end date' => [['priceUpdatedAt' => '-5 days'], null, true];
+        yield 'still listed after its end date' => [['priceUpdatedAt' => '-1 day'], '-7 days', false];
+        yield 'not ended yet' => [['priceUpdatedAt' => '-5 days'], '+2 days', false];
+        yield 'another shop' => [['priceUpdatedAt' => '-5 days', 'source' => Product::SOURCE_SPAR], '-7 days', false];
     }
 }

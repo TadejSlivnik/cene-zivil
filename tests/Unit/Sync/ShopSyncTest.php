@@ -11,7 +11,6 @@ use App\Sync\Shop\HoferSync;
 use App\Sync\Shop\LidlSync;
 use App\Sync\Shop\TusSync;
 use App\Sync\SyncBatch;
-use App\Tests\Support\Fixtures;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -35,19 +34,6 @@ final class ShopSyncTest extends TestCase
     public function testEmptyCategoryDoesNotEndTheRun(): void
     {
         self::assertEquals(new SyncBatch([], 1), SyncBatch::fromList(['a', 'b'], 0, static fn (): array => []));
-    }
-
-    public function testFromPageEndsOnAShortPage(): void
-    {
-        self::assertSame(4, SyncBatch::fromPage([1, 2], 3, 2)->nextCursor);
-        self::assertNull(SyncBatch::fromPage([1], 3, 2)->nextCursor);
-        self::assertNull(SyncBatch::fromPage([], 3, 2)->nextCursor);
-    }
-
-    public function testFromPageCountsTheShopsEntriesWhenGiven(): void
-    {
-        self::assertSame(4, SyncBatch::fromPage([1], 3, 2, pageCount: 2)->nextCursor, 'a full page, parsing skipped one entry');
-        self::assertNull(SyncBatch::fromPage([1], 3, 2, pageCount: 1)->nextCursor);
     }
 
     public function testDmSearchesCoverEveryPriceOfEveryCategory(): void
@@ -79,32 +65,26 @@ final class ShopSyncTest extends TestCase
         }
     }
 
+    public function testFromTotalEndsOnThePageThatReachesTheTotal(): void
+    {
+        self::assertSame(1, SyncBatch::fromTotal([1, 2], 0, 2, 3)->nextCursor);
+        self::assertSame(1, SyncBatch::fromTotal([1], 0, 2, 3)->nextCursor, 'a short page before the end is not the last one');
+        self::assertNull(SyncBatch::fromTotal([1], 1, 2, 3)->nextCursor);
+        self::assertNull(SyncBatch::fromTotal([1, 2], 1, 2, 4)->nextCursor, 'a full page can be the last one');
+    }
+
     public function testLidlPagesStartAtOne(): void
     {
         $lidl = $this->createMock(LidlService::class);
-        $lidl->expects(self::once())->method('getPage')->with(1)->willReturn(array_fill(0, LidlService::ITEMS_PER_PAGE, []));
+        $lidl->expects(self::once())->method('getPage')->with(1)->willReturn(['items' => [], 'total' => LidlService::ITEMS_PER_PAGE + 1]);
 
         self::assertSame(1, (new LidlSync($lidl))->fetch(0)->nextCursor);
     }
 
-    public function testLidlPageWithSkippedEntriesIsNotTheLastOne(): void
-    {
-        // a full page, of which parsing keeps only one: entries without a title are skipped
-        $entries = array_fill(0, LidlService::ITEMS_PER_PAGE - 1, ['gridbox' => ['id' => '1', 'meta' => [], 'data' => []]]);
-        $entries[] = Fixtures::json('shops/lidl.json')['items'][0];
-        $lidl = $this->getMockBuilder(LidlService::class)->onlyMethods(['getPage'])->getMock();
-        $lidl->expects(self::once())->method('getPage')->with(1)->willReturn($entries);
-
-        $batch = (new LidlSync($lidl))->fetch(0);
-
-        self::assertCount(1, $batch->items);
-        self::assertSame(1, $batch->nextCursor);
-    }
-
-    public function testLidlShortPageIsTheLastOne(): void
+    public function testLidlPageThatReachesTheTotalIsTheLastOne(): void
     {
         $lidl = $this->createMock(LidlService::class);
-        $lidl->expects(self::once())->method('getPage')->with(3)->willReturn(array_fill(0, LidlService::ITEMS_PER_PAGE - 1, []));
+        $lidl->expects(self::once())->method('getPage')->with(3)->willReturn(['items' => [], 'total' => 3 * LidlService::ITEMS_PER_PAGE]);
 
         self::assertNull((new LidlSync($lidl))->fetch(2)->nextCursor);
     }
@@ -112,9 +92,19 @@ final class ShopSyncTest extends TestCase
     public function testHoferPagesStartAtZero(): void
     {
         $hofer = $this->createMock(HoferService::class);
-        $hofer->expects(self::once())->method('getProductsData')->with(0)->willReturn([]);
+        $hofer->expects(self::once())->method('getProductsData')->with(0)->willReturn(['items' => [], 'total' => 0]);
 
         self::assertNull((new HoferSync($hofer))->fetch(0)->nextCursor);
+    }
+
+    public function testHoferShortPageBeforeTheEndIsNotTheLastOne(): void
+    {
+        $hofer = $this->createStub(HoferService::class);
+        $hofer->method('getProductsData')->willReturn(['items' => array_fill(0, HoferService::ITEMS_PER_PAGE - 1, []), 'total' => 735]);
+
+        $sync = new HoferSync($hofer);
+        self::assertSame(9, $sync->fetch(8)->nextCursor);
+        self::assertNull($sync->fetch(12)->nextCursor);
     }
 
     public function testTusWalksSubCategoriesAcrossCategories(): void
