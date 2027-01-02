@@ -59,7 +59,7 @@ A push to `master` deploys to production: a webhook runs `deploy.sh`, which migr
 - **Data flow:** a shop service normalizes each product into the array described in the `AbstractShopService` docblock. A sync run passes those arrays batch by batch to `ProductUpdater`, which upserts `Product` rows and adds a `ProductPriceHistory` row when the price fields change.
 - **One worker** handles scheduled tasks and sync batches, one message at a time, so a slow handler blocks everything else.
 - **`AbstractCommand`** adds locking, timing and error logging to a console command. Subclasses implement `executeCommand()`, not `execute()`.
-- **Old prices:** no Doctrine filter hides deleted products. A query for products to show leaves out old prices (`Product::isOld()`: deleted, or an aged Lidl or dm price) unless the visitor asked for them. `ProductUpdater` must find deleted products too: it restores them.
+- **Old prices:** a price is old when its product is soft-deleted or, for Lidl and dm, was last seen over 90 days ago (`Product::isOld()`, and `ProductRepository::oldCondition()` in DQL). No Doctrine filter hides old prices, so every query for products to show must leave them out itself. Only a search with `o=1` shows them. `ProductUpdater` must find deleted products too: it restores them.
 - **Prices** are `decimal(20,6)`: compare them with `ProductUpdater::normalizePrice()`.
 - **Error logs:** Discord deduplication compares only a message's first line, so put variable detail on later lines.
 

@@ -45,7 +45,9 @@ class IndexController extends AbstractController
     /**
      * The results fragment: takes the same query as `/` (shared search()) and renders index/results.html.twig,
      * which is `#results` plus a hidden `#result-counts` block with one `[data-count]` per key (`all`, each store,
-     * `discounted`) and the raw number in `data-value`. Sent with `X-Robots-Tag: noindex`.
+     * `discounted`, `old`) and the raw number in `data-value`. `old`'s text is the small line of the
+     * "Tudi starejše cene" switch: a hint instead of a count while the switch is disabled.
+     * Sent with `X-Robots-Tag: noindex`.
      *
      * workspace.js and scanner.js parse it. workspace.js copies each count's text into the page verbatim,
      * so that text must be formatted exactly as index.html.twig formats it.
@@ -92,6 +94,9 @@ class IndexController extends AbstractController
             $discountedOnly = true;
         }
 
+        // An old discount does not count as one, so "Samo znižani" leaves no old price to add.
+        $withOld = [] !== $terms && !$discountedOnly && (bool) $request->query->get('o', '');
+
         $sort = ProductSort::tryFrom((string) $request->query->get('sort', '')) ?? ProductSort::defaultFor($discountedOnly);
 
         if ($terms) {
@@ -112,18 +117,22 @@ class IndexController extends AbstractController
         }
 
         $repo = $em->getRepository(Product::class);
-        $products = $repo->findByTerms($terms, $discountedOnly, $sources, $sort);
+        $products = $repo->findByTerms($terms, $discountedOnly, $sources, $sort, $withOld);
 
         // Without search terms every request gets the same counts: store_counts.cache keeps them for 5 minutes.
         $bySource = $terms
             ? $repo->countBySource($terms)
             : $this->storeCountsCache->get('no_terms', fn () => $repo->countBySource([]));
-        $countKey = $discountedOnly ? 'discounted' : 'total';
-        $storeCounts = array_map(fn (array $c) => $c[$countKey], $bySource);
+        $storeCounts = array_map(
+            fn (array $c) => $discountedOnly ? $c['discounted'] : $c['total'] + ($withOld ? $c['old'] : 0),
+            $bySource,
+        );
         $allCount = array_sum($storeCounts);
         $scope = array_flip($sources ?: array_keys(Product::SOURCES));
         $matchCount = array_sum(array_intersect_key($storeCounts, $scope));
         $discountedCount = array_sum(array_column(array_intersect_key($bySource, $scope), 'discounted'));
+        // Read only with search terms: cached counts without terms may lack this key.
+        $oldCount = $terms ? array_sum(array_column(array_intersect_key($bySource, $scope), 'old')) : 0;
         $limited = $matchCount > ProductRepository::RESULT_LIMIT;
         $productIds = array_map(fn (Product $p) => $p->getId(), $products);
         $historyCounts = $repo->countPriceHistories($productIds);
@@ -142,6 +151,8 @@ class IndexController extends AbstractController
             'allCount' => $allCount,
             'matchCount' => $matchCount,
             'discountedCount' => $discountedCount,
+            'withOld' => $withOld,
+            'oldCount' => $oldCount,
             'limited' => $limited,
             'historyCounts' => $historyCounts,
             'partialIds' => $partialIds,

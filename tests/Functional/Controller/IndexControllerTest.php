@@ -238,6 +238,7 @@ final class IndexControllerTest extends WebTestCase
         yield 'sources as a string' => [['q' => 'mleko', 'sources' => 'spar']];
         yield 'q as an array' => [['q' => ['mleko']]];
         yield 'sort as an array' => [['q' => 'mleko', 'sort' => ['price-asc']]];
+        yield 'o as an array' => [['q' => 'mleko', 'o' => ['1']]];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
@@ -345,6 +346,65 @@ final class IndexControllerTest extends WebTestCase
         }
 
         return $counts;
+    }
+
+    public function testOldPricesAreAddedWithTheAddressParameter(): void
+    {
+        $this->client->request('GET', '/?q=mleko&o=1');
+
+        self::assertEqualsCanonicalizing(
+            [$this->milkDiscounted->getId(), $this->milkSpar->getId(), $this->deletedMilk->getId()],
+            $this->listedProductIds(),
+        );
+
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko&o=1');
+        self::assertSame(
+            ['all' => '3', 'tus' => '1 izdelek', 'old' => '1 izdelek'],
+            $this->fragmentCounts($crawler, ['all', 'tus', 'old']),
+        );
+
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko');
+        self::assertCount(2, $this->listedProductIds());
+        self::assertSame(['all' => '2', 'old' => '1 izdelek'], $this->fragmentCounts($crawler, ['all', 'old']));
+    }
+
+    public function testOldPricesStayWithinTheChosenStores(): void
+    {
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko&o=1&sources[]=spar');
+
+        self::assertSame([$this->milkSpar->getId()], $this->listedProductIds());
+        self::assertSame(['old' => '0 izdelkov'], $this->fragmentCounts($crawler, ['old']));
+    }
+
+    public function testDiscountedOnlyIgnoresOldPrices(): void
+    {
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko&o=1&d=1');
+
+        self::assertSame([$this->milkDiscounted->getId()], $this->listedProductIds());
+        self::assertSame(['old' => 'le brez »Samo znižani«'], $this->fragmentCounts($crawler, ['old']));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('noTermQueryProvider')]
+    public function testOldPricesNeedASearchTerm(string $query): void
+    {
+        $agedLidl = $this->createProduct(['title' => 'Mleko Lidl', 'source' => Product::SOURCE_LIDL, 'discount' => 30, 'priceUpdatedAt' => new \DateTime('-91 days')]);
+
+        $this->client->request('GET', '/?'.$query);
+
+        self::assertNotContains($this->deletedMilk->getId(), $this->listedProductIds());
+        self::assertNotContains($agedLidl->getId(), $this->listedProductIds());
+
+        $crawler = $this->client->request('GET', '/rezultati?'.$query);
+        self::assertSame(['old' => 'le pri iskanju'], $this->fragmentCounts($crawler, ['old']));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function noTermQueryProvider(): iterable
+    {
+        yield 'no term' => ['o=1'];
+        yield 'term too short' => ['q=ml&o=1'];
     }
 
     public function testUnknownSortFallsBackToDefault(): void
