@@ -64,11 +64,13 @@ final class IndexControllerTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('[data-compact-search]');
         self::assertSelectorNotExists('#filter-dialog [name="discount"]');
+        self::assertSelectorNotExists('#filter-dialog [name="old"]');
         self::assertSelectorCount(count(Product::SOURCES), '#filter-dialog [name="store"]');
 
         $this->client->request('GET', '/', ['q' => 'mleko']);
         self::assertSelectorExists('[data-compact-search] #q[value="mleko"]');
         self::assertSelectorExists('#filter-dialog [name="discount"]');
+        self::assertSelectorExists('#filter-dialog [name="old"]');
         self::assertSelectorNotExists('[data-active-filters]');
 
         $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'sources' => [Product::SOURCE_MERCATOR, Product::SOURCE_SPAR], 'd' => '1']);

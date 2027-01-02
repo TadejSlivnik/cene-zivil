@@ -215,6 +215,16 @@ function initFilterDialog() {
     const all = form.querySelector('[data-all-stores]');
     const discount = form.querySelector('[name="discount"]');
 
+    const old = form.querySelector('[name="old"]');
+
+    // "Samo znižani" leaves out old prices, so the two cannot be on together.
+    function syncOld() {
+        if (old) {
+            old.disabled = discount.checked;
+            old.checked = old.checked && !old.disabled;
+        }
+    }
+
     function selectStores(keys) {
         for (const store of stores) {
             store.checked = keys.includes(store.value);
@@ -227,20 +237,33 @@ function initFilterDialog() {
         if (discount) {
             discount.checked = state.d;
         }
+        if (old) {
+            old.checked = state.o;
+        }
+        syncOld();
         dialog.showModal();
     });
 
     const selectedStores = () => normaliseSources(new FormData(form).getAll('store'));
     all.addEventListener('click', () => selectStores([]));
-    form.addEventListener('change', () => selectStores(selectedStores()));
-    form.addEventListener('reset', () => selectStores([]));
+    form.addEventListener('change', () => {
+        selectStores(selectedStores());
+        syncOld();
+    });
+    form.addEventListener('reset', () => {
+        selectStores([]);
+        if (old) {
+            old.disabled = false;
+        }
+    });
     form.addEventListener('submit', (event) => {
         event.preventDefault();
         const sources = selectedStores();
         const d = discount?.checked ?? false;
+        const o = old?.checked ?? false;
         dialog.close();
-        if (d !== state.d || sources.join() !== state.sources.join()) {
-            update({ ...state, sources, d });
+        if (d !== state.d || o !== state.o || sources.join() !== state.sources.join()) {
+            update({ ...state, sources, d, o });
         }
     });
     dialog.querySelector('[data-filter-close]').addEventListener('click', () => dialog.close());

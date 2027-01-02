@@ -21,6 +21,10 @@
 				<input type="checkbox" name="discount" class="size-4 accent-red-600">
 				Samo znižani
 			</label>
+			<label class="group flex items-center gap-2 min-h-11 px-3 text-sm font-medium has-disabled:text-gray-500 has-disabled:cursor-not-allowed">
+				<input type="checkbox" name="old" class="size-4 accent-red-600">
+				<span>Tudi starejše cene<small class="hidden group-has-disabled:block text-xs font-normal text-gray-500">le brez »Samo znižani«</small></span>
+			</label>
 		{% endif %}
 		<div class="flex items-center gap-3 mt-3 border-t border-gray-200 pt-3 text-sm font-semibold">
 			<button type="reset" class="min-h-11 text-red-700">Ponastavi filtre</button>
