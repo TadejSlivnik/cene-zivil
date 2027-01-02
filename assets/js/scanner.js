@@ -166,18 +166,24 @@ export function initScanner() {
         const { signal } = lookupController;
         submit.disabled = true;
         submit.textContent = 'Preverjam…';
+        let doc;
         let rows;
         try {
             const response = await fetch(`/rezultati?q=${encodeURIComponent(code)}`, { signal });
             if (!response.ok) {
                 throw new Error('http');
             }
-            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            doc = new DOMParser().parseFromString(await response.text(), 'text/html');
             rows = doc.querySelectorAll('#results [data-product-id]');
         } catch {
             if (!signal.aborted) {
                 location.assign(`/?q=${encodeURIComponent(code)}`);
             }
+            return;
+        }
+        if (rows.length === 0 && doc.querySelector('#results [data-old-set]')) {
+            // Only old prices have this code: the search page says so and offers them.
+            location.assign(`/?q=${encodeURIComponent(code)}`);
             return;
         }
         submit.disabled = false;
