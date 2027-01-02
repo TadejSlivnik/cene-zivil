@@ -16,16 +16,19 @@ class ProductRepository extends EntityRepository
      * With search terms, products whose title has every term as a whole word come first; products in which a term
      * is only part of a longer word ("mlekom" for "mleko") follow. partialMatchIds() tells the two apart.
      *
+     * Old prices (Product::isOld()) are left out unless $withOld. With it, "Popust ↓" lists them after the current
+     * products of their tier, because an old discount does not count as one.
+     *
      * @return list<Product>
      */
-    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = [], ?ProductSort $sort = null): array
+    public function findByTerms(array $terms, bool $discountedOnly = false, array $sources = [], ?ProductSort $sort = null, bool $withOld = false): array
     {
         $sort ??= ProductSort::defaultFor($discountedOnly);
 
         $qb = $this->createQueryBuilder('p')
             ->setMaxResults(self::RESULT_LIMIT);
 
-        $this->applyFilters($qb, $discountedOnly, $sources);
+        $this->applyFilters($qb, $discountedOnly, $sources, $withOld);
         $this->applyTerms($qb, $terms);
 
         if ($terms) {
@@ -33,7 +36,7 @@ class ProductRepository extends EntityRepository
                 ->addOrderBy('matchTier', 'ASC');
         }
 
-        $this->applySort($qb, $sort);
+        $this->applySort($qb, $sort, $withOld);
 
         return $qb->getQuery()->getResult();
     }
@@ -109,9 +112,19 @@ class ProductRepository extends EntityRepository
         return 'CASE WHEN '.implode(' AND ', $conditions).' THEN 0 ELSE 1 END';
     }
 
-    private function applyFilters(QueryBuilder $qb, bool $discountedOnly, array $sources): void
+    /** DQL condition for an old price, the same rule as Product::isOld(). */
+    private function oldCondition(QueryBuilder $qb): string
     {
-        $qb->andWhere('p.deletedAt IS NULL');
+        $qb->setParameter('agingSources', Product::AGING_SOURCES)->setParameter('oldBefore', Product::oldBefore());
+
+        return '(p.deletedAt IS NOT NULL OR (p.source IN (:agingSources) AND p.priceUpdatedAt < :oldBefore))';
+    }
+
+    private function applyFilters(QueryBuilder $qb, bool $discountedOnly, array $sources, bool $withOld): void
+    {
+        if (!$withOld) {
+            $qb->andWhere('NOT '.$this->oldCondition($qb));
+        }
 
         if ($discountedOnly) {
             $qb->andWhere('p.discount > 0')->andWhere('p.discount IS NOT NULL');
@@ -148,23 +161,28 @@ class ProductRepository extends EntityRepository
     }
 
     /**
-     * Matches per store for the search terms, ignoring the store filter and the discount switch.
+     * Matches per store for the search terms, ignoring the store filter and the switches. "total" and "discounted"
+     * count current prices, "old" the old ones (Product::isOld()).
      *
-     * @return array<string, array{total: int, discounted: int}> one entry per Product::SOURCES key, in that order
+     * @return array<string, array{total: int, discounted: int, old: int}> one entry per Product::SOURCES key, in that order
      */
     public function countBySource(array $terms): array
     {
-        $qb = $this->createQueryBuilder('p')
-            ->select('p.source AS source', 'COUNT(p.id) AS total', 'SUM(CASE WHEN p.discount > 0 THEN 1 ELSE 0 END) AS discounted')
-            ->andWhere('p.deletedAt IS NULL')
-            ->groupBy('p.source');
+        $qb = $this->createQueryBuilder('p');
+        $old = $this->oldCondition($qb);
+        $qb->select(
+            'p.source AS source',
+            "SUM(CASE WHEN $old THEN 0 ELSE 1 END) AS total",
+            "SUM(CASE WHEN p.discount > 0 AND NOT $old THEN 1 ELSE 0 END) AS discounted",
+            "SUM(CASE WHEN $old THEN 1 ELSE 0 END) AS old"
+        )->groupBy('p.source');
 
         $this->applyTerms($qb, $terms);
 
-        $counts = array_fill_keys(array_keys(Product::SOURCES), ['total' => 0, 'discounted' => 0]);
+        $counts = array_fill_keys(array_keys(Product::SOURCES), ['total' => 0, 'discounted' => 0, 'old' => 0]);
         foreach ($qb->getQuery()->getArrayResult() as $row) {
             if (isset($counts[$row['source']])) {
-                $counts[$row['source']] = ['total' => (int) $row['total'], 'discounted' => (int) $row['discounted']];
+                $counts[$row['source']] = ['total' => (int) $row['total'], 'discounted' => (int) $row['discounted'], 'old' => (int) $row['old']];
             }
         }
 
@@ -199,15 +217,21 @@ class ProductRepository extends EntityRepository
         return $counts;
     }
 
-    private function applySort(QueryBuilder $qb, ProductSort $sort): void
+    private function applySort(QueryBuilder $qb, ProductSort $sort, bool $withOld): void
     {
+        $discount = 'p.discount';
+        if ($withOld && ProductSort::DiscountDesc === $sort) {
+            $qb->addSelect('CASE WHEN '.$this->oldCondition($qb).' THEN -1 ELSE COALESCE(p.discount, 0) END AS HIDDEN currentDiscount');
+            $discount = 'currentDiscount';
+        }
+
         match ($sort) {
             ProductSort::PriceAsc => $qb->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
             ProductSort::PriceDesc => $qb->addOrderBy('p.price', 'DESC')->addOrderBy('p.unitPrice', 'ASC'),
             // One list across units: €/l, €/kg and €/kos rows are ordered by their number alone.
             ProductSort::UnitAsc => $qb->addOrderBy('p.unitPrice', 'ASC')->addOrderBy('p.price', 'ASC'),
             ProductSort::UnitDesc => $qb->addOrderBy('p.unitPrice', 'DESC')->addOrderBy('p.price', 'ASC'),
-            ProductSort::DiscountDesc => $qb->addOrderBy('p.discount', 'DESC')->addOrderBy('p.regularPrice', 'DESC')
+            ProductSort::DiscountDesc => $qb->addOrderBy($discount, 'DESC')->addOrderBy('p.regularPrice', 'DESC')
                 ->addOrderBy('p.price', 'ASC')->addOrderBy('p.unitPrice', 'ASC'),
         };
 

@@ -35,6 +35,10 @@ class Product
         self::SOURCE_SPAR => 'SPAR',
         self::SOURCE_TUS => 'Tuš',
     ];
+    /** Shops whose sync never soft-deletes a product (ShopSync::getDeleteProductsOlderThanDays() is null). */
+    public const AGING_SOURCES = [self::SOURCE_LIDL, self::SOURCE_DM];
+    /** Days after which a price of AGING_SOURCES is old. The other shops' prices are old once soft-deleted. */
+    public const OLD_AFTER_DAYS = 90;
 
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     protected $productId;
@@ -244,6 +248,19 @@ class Product
         }
 
         return $this->getPriceUpdatedAt()->format('Y-m-d') === (new \DateTime())->format('Y-m-d');
+    }
+
+    /** A price of AGING_SOURCES last seen before this moment is old. Whole days, so it changes only at midnight. */
+    public static function oldBefore(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('today -'.self::OLD_AFTER_DAYS.' days');
+    }
+
+    /** The price may no longer apply. ProductRepository::oldCondition() is the same rule in DQL. */
+    public function isOld(): bool
+    {
+        return null !== $this->deletedAt
+            || (in_array($this->source, self::AGING_SOURCES, true) && $this->priceUpdatedAt < self::oldBefore());
     }
 
     public function getPriceUpdatedAt(): ?\DateTimeInterface
