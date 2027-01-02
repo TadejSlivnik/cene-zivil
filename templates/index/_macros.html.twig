@@ -7,6 +7,12 @@
     {{ n }} {{ n % 100 == 1 ? 'dnevom' : (n % 100 == 2 ? 'dnevoma' : 'dnevi') }}
 {%- endmacro %}
 
+{# Genitive after "izpred": days up to 59, then months up to 23, then years. 30.44 days is an average month. #}
+{% macro izpred(days) -%}
+	{%- set months = max(2, (days / 30.44)|round(0, 'floor')) -%}
+	{{ days < 60 ? days ~ ' dni' : (months < 24 ? months ~ ' mesecev' : (months // 12) ~ ' let') }}
+{%- endmacro %}
+
 {# Small line of the "Tudi starejše cene" switch: why it is disabled, or the number of old products. #}
 {% macro stikalo(terms, discountedOnly, n) -%}
     {{ not terms ? 'le pri iskanju' : (discountedOnly ? 'le brez »Samo znižani«' : _self.izdelki(n)) }}

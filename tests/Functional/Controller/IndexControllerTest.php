@@ -618,6 +618,47 @@ final class IndexControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('[data-row-stale]'));
     }
 
+    public function testOldPriceRowIsGreyWithItsAge(): void
+    {
+        $offer = $this->createProduct(['title' => 'Mleko akcijsko 1 l', 'price' => 0.50, 'regularPrice' => 1.00, 'discount' => 50, 'priceUpdatedAt' => new \DateTime('-122 days'), 'deletedAt' => new \DateTime()]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko', 'o' => '1']);
+
+        $row = $crawler->filter('[data-product-id="'.$offer->getId().'"]');
+        self::assertSame('Cena izpred 4 mesecev', $row->filter('[data-row-age]')->text());
+        self::assertCount(0, $row->filter('s, [data-row-stale]'));
+        self::assertStringNotContainsString('−50 %', $row->text());
+        self::assertDoesNotMatchRegularExpression('/(text|bg)-red-/', $row->outerHtml());
+
+        $current = $crawler->filter('[data-product-id="'.$this->milkDiscounted->getId().'"]');
+        self::assertCount(1, $current->filter('s'));
+        self::assertStringContainsString('−23 %', $current->text());
+        self::assertCount(0, $current->filter('[data-row-age]'));
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function oldPriceAgeProvider(): iterable
+    {
+        yield 'last day counted in days' => [59, '59 dni'];
+        yield 'first month count' => [60, '2 mesecev'];
+        yield 'four months' => [122, '4 mesecev'];
+        yield 'last month count' => [730, '23 mesecev'];
+        yield 'first year count' => [731, '2 let'];
+        yield 'three years' => [1096, '3 let'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oldPriceAgeProvider')]
+    public function testOldPriceAge(int $days, string $age): void
+    {
+        $product = $this->createProduct(['title' => 'Stari sir', 'priceUpdatedAt' => new \DateTime("-$days days"), 'deletedAt' => new \DateTime()]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'sir', 'o' => '1']);
+
+        self::assertSame('Cena izpred '.$age, $crawler->filter('[data-product-id="'.$product->getId().'"] [data-row-age]')->text());
+    }
+
     public function testLegalPages(): void
     {
         foreach (['/pravno-obvestilo' => 'Pravno obvestilo', '/pogoji-uporabe' => 'Pogoji uporabe'] as $path => $title) {
