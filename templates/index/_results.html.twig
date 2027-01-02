@@ -21,7 +21,7 @@
 			{% if filtersActive %}
 				<p data-active-filters class="wide:hidden text-xs font-medium text-red-700">
 					{{ selectedSources|map(key => sources[key])|join(', ') }}
-					{% if terms and discountedOnly %}{{ selectedSources ? ' · ' }}Samo znižani{% endif %}
+					{% if terms and discountedOnly %}{{ selectedSources ? ' · ' }}Samo znižani{% elseif withOld %}{{ selectedSources ? ' · ' }}Tudi starejše cene{% endif %}
 				</p>
 			{% endif %}
 		</div>
@@ -118,7 +118,7 @@
 		<p class="mt-3 text-xs text-gray-500">Primerjajte enake vrste izdelkov in merske enote. €/kg in €/l nista neposredno primerljiva.</p>
 	{% else %}
 		<div class="no-results text-center border border-gray-200 rounded-xl px-6 py-10" data-empty-state>
-			{% if filtersActive %}
+			{% if selectedSources or (terms and discountedOnly) %}
 				<h3 class="text-base font-semibold text-gray-900">Ni izdelkov za izbrane filtre.</h3>
 				<p class="mt-1 text-sm text-gray-500">Izberite drugo trgovino ali vključite vse izdelke.</p>
 				<button type="button" data-reset-filters class="mt-4 px-4 min-h-11 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Ponastavi filtre</button>

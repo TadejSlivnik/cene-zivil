@@ -137,7 +137,7 @@ class IndexController extends AbstractController
         $productIds = array_map(fn (Product $p) => $p->getId(), $products);
         $historyCounts = $repo->countPriceHistories($productIds);
         $partialIds = $repo->partialMatchIds($terms, $productIds);
-        $filtersActive = [] !== $sources || ($discountedOnly && [] !== $terms);
+        $filtersActive = [] !== $sources || ([] !== $terms && ($discountedOnly || $withOld));
 
         return [
             'products' => $products,

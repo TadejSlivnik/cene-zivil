@@ -2,6 +2,7 @@
 {% import 'index/_macros.html.twig' as m %}
 
 {% set tileClass = 'group relative flex flex-col items-center justify-center min-h-[68px] px-2 py-2 text-center bg-white border border-gray-200 rounded-lg hover:bg-gray-50 aria-pressed:bg-red-50 aria-pressed:border-red-300 focus-visible:outline-2 focus-visible:outline-red-600' %}
+{% set switchClass = 'group flex items-center justify-between gap-3 w-full min-h-11 px-3 py-2 text-left bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-red-600' %}
 {% set checkClass = 'invisible group-aria-pressed:visible text-red-600 text-xs font-bold' %}
 {% set searchIcon %}
 	<svg class="size-5 wide:hidden" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
@@ -43,10 +44,19 @@
 
 			<section aria-labelledby="offers-heading" class="mb-6">
 				<p id="offers-heading" class="mb-2 text-xs font-semibold text-gray-500 uppercase tracking-wide">Ponudba</p>
-				<button type="button" role="switch" data-discount-toggle aria-checked="{{ discountedOnly ? 'true' : 'false' }}" {{ terms ? '' : 'disabled' }} class="group flex items-center justify-between gap-3 w-full min-h-11 px-3 py-2 text-left bg-white border border-gray-200 rounded-lg hover:bg-gray-50 disabled:opacity-60 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-red-600">
+				<button type="button" role="switch" data-discount-toggle aria-checked="{{ discountedOnly ? 'true' : 'false' }}" {{ terms ? '' : 'disabled' }} class="{{ switchClass }}">
 					<span class="flex flex-col">
 						<strong class="text-sm font-semibold text-gray-900">Samo znižani</strong>
 						<small data-count="discounted" class="text-[10px] text-gray-500">{{ m.izdelki(discountedCount) }}</small>
+					</span>
+					<span aria-hidden="true" class="relative shrink-0 w-9 h-5 bg-gray-300 rounded-full group-aria-checked:bg-red-600">
+						<span class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform motion-reduce:transition-none group-aria-checked:translate-x-4"></span>
+					</span>
+				</button>
+				<button type="button" role="switch" data-old-toggle aria-checked="{{ withOld ? 'true' : 'false' }}" {{ terms and not discountedOnly ? '' : 'disabled' }} class="{{ switchClass }} mt-2">
+					<span class="flex flex-col">
+						<strong class="text-sm font-semibold text-gray-900">Tudi starejše cene</strong>
+						<small data-count="old" class="text-[10px] text-gray-500">{{ m.stikalo(terms, discountedOnly, oldCount) }}</small>
 					</span>
 					<span aria-hidden="true" class="relative shrink-0 w-9 h-5 bg-gray-300 rounded-full group-aria-checked:bg-red-600">
 						<span class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full transition-transform motion-reduce:transition-none group-aria-checked:translate-x-4"></span>

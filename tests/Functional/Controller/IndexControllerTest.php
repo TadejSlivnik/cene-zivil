@@ -350,7 +350,15 @@ final class IndexControllerTest extends WebTestCase
 
     public function testOldPricesAreAddedWithTheAddressParameter(): void
     {
+        $this->client->request('GET', '/?q=mleko');
+        self::assertSelectorExists('[data-old-toggle][aria-checked="false"]:not([disabled])');
+        self::assertSelectorTextSame('[data-old-toggle] [data-count="old"]', '1 izdelek');
+
         $this->client->request('GET', '/?q=mleko&o=1');
+        self::assertSelectorExists('[data-old-toggle][aria-checked="true"]:not([disabled])');
+        self::assertSelectorExists('aside [data-reset-filters]:not([hidden])');
+        self::assertSelectorTextContains('[data-active-filters]', 'Tudi starejše cene');
+        self::assertSelectorNotExists('#search-form [name="o"]');
 
         self::assertEqualsCanonicalizing(
             [$this->milkDiscounted->getId(), $this->milkSpar->getId(), $this->deletedMilk->getId()],
@@ -378,6 +386,10 @@ final class IndexControllerTest extends WebTestCase
 
     public function testDiscountedOnlyIgnoresOldPrices(): void
     {
+        $this->client->request('GET', '/?q=mleko&d=1&o=1');
+        self::assertSelectorExists('[data-old-toggle][aria-checked="false"][disabled]');
+        self::assertSelectorTextSame('[data-old-toggle] [data-count="old"]', 'le brez »Samo znižani«');
+
         $crawler = $this->client->request('GET', '/rezultati?q=mleko&o=1&d=1');
 
         self::assertSame([$this->milkDiscounted->getId()], $this->listedProductIds());
@@ -391,6 +403,8 @@ final class IndexControllerTest extends WebTestCase
 
         $this->client->request('GET', '/?'.$query);
 
+        self::assertSelectorExists('[data-old-toggle][aria-checked="false"][disabled]');
+        self::assertSelectorTextSame('[data-old-toggle] [data-count="old"]', 'le pri iskanju');
         self::assertNotContains($this->deletedMilk->getId(), $this->listedProductIds());
         self::assertNotContains($agedLidl->getId(), $this->listedProductIds());
 
@@ -586,6 +600,10 @@ final class IndexControllerTest extends WebTestCase
         self::assertSelectorExists('[data-empty-state]');
         self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
         self::assertSelectorExists('aside [data-reset-filters][hidden]');
+
+        $this->client->request('GET', '/?q=nicnetakega&o=1');
+        self::assertSelectorTextContains('[data-empty-state] h3', 'Za »nicnetakega« ni zadetkov.');
+        self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
 
         $this->client->request('GET', '/?q=kruh&sources[]=spar');
         self::assertSelectorExists('[data-empty-state] [data-reset-filters]');
