@@ -130,6 +130,11 @@ Small rounded corners: 8px on controls, 12px on the results list and the sort di
 - Text is 16px on a phone, so that the browser does not zoom in.
 - A visible label sits above the field where there is room.
 
+### Old price row
+
+- Grey ground, grey text, normal-weight prices and an age label ("Cena izpred 4 mesecev").
+- It keeps the size and place of a current row.
+
 ### Navigation
 
 - There is no menu. The logo links home. The footer holds the legal links, grey and underlined.
@@ -142,9 +147,11 @@ Small rounded corners: 8px on controls, 12px on the results list and the sort di
 - **Do** keep red for the brand, the main action, selected filters and price reductions.
 - **Do** use blue underlined links in running text, and grey underlined links in the footer.
 - **Do** keep the label of a form field visible where there is room.
+- **Do** show the age in words on every old price, so that grey is never the only sign.
 
 ### Don't:
 
 - **Don't** break a link in the middle.
 - **Don't** start a wrapped list line under its bullet.
+- **Don't** use red on an old price.
 - **Don't** add a control that needs JavaScript to a page that loads no scripts.

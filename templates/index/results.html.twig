@@ -6,4 +6,5 @@
 		<span data-count="{{ key }}" data-value="{{ storeCounts[key] }}">{{ m.izdelki(storeCounts[key]) }}</span>
 	{% endfor %}
 	<span data-count="discounted" data-value="{{ discountedCount }}">{{ m.izdelki(discountedCount) }}</span>
+	<span data-count="old" data-value="{{ oldCount }}">{{ m.stikalo(terms, discountedOnly, oldCount) }}</span>
 </div>

@@ -21,7 +21,7 @@
 			{% if filtersActive %}
 				<p data-active-filters class="wide:hidden text-xs font-medium text-red-700">
 					{{ selectedSources|map(key => sources[key])|join(', ') }}
-					{% if terms and discountedOnly %}{{ selectedSources ? ' · ' }}Samo znižani{% endif %}
+					{% if terms and discountedOnly %}{{ selectedSources ? ' · ' }}Samo znižani{% elseif withOld %}{{ selectedSources ? ' · ' }}Tudi starejše cene{% endif %}
 				</p>
 			{% endif %}
 		</div>
@@ -32,6 +32,14 @@
 			</button>
 		{% endif %}
 	</div>
+
+	{% if products and (offerOld or (withOld and oldCount > 0)) %}
+		<div data-old-notice class="flex items-center gap-2.5 wide:gap-3 mb-3 wide:mb-4 py-2 pr-2 pl-3.5 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg">
+			<svg class="shrink-0 size-5 text-gray-500" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+			<p data-results-notice class="grow wide:grow-0">{% if withOld %}Starejše cene ({{ m.izdelki(oldCount) }}) morda ne veljajo več.{% else %}Poznamo še {{ m.starejsi(oldCount) }}.{% endif %}</p>
+			<button type="button" data-old-set="{{ withOld ? '0' : '1' }}" class="inline-flex items-center justify-center min-h-11 px-4 shrink-0 whitespace-nowrap text-sm font-medium text-gray-900 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus-visible:outline-2 focus-visible:outline-red-600">{{ withOld ? 'Skrij jih' : m.prikazi(oldCount) }}</button>
+		</div>
+	{% endif %}
 
 	{% if products %}
 		{# The price the list is sorted by comes first and largest. #}
@@ -66,12 +74,15 @@
 					{% endif %}
 				{% endif %}
 				{% set daysAgo = product.updatedToday ? 0 : ((("now"|date("U") - product.priceUpdatedAt|date("U")) / 86400)|round) %}
+				{% set old = product.isOld %}
 				{% set price = product.price|format_currency('EUR', {decimal_always_shown:true}, 'sl') %}
 				{% set regularPrice = product.regularPrice|format_currency('EUR', {decimal_always_shown:true}, 'sl') %}
-				{% set discounted = regularPrice != price %}
-				<article data-product-id="{{ product.id }}" class="product-row border-b border-gray-200 last:border-b-0 last:rounded-b-xl{{ loop.first ? ' rounded-t-xl' : '' }}">
+				{% set discounted = not old and regularPrice != price %}
+				{% set ink = old ? 'text-gray-600' : 'text-gray-900' %}
+				{% set muted = old ? 'text-gray-600' : 'text-gray-500' %}
+				<article data-product-id="{{ product.id }}" class="product-row border-b border-gray-200 last:border-b-0 last:rounded-b-xl{{ loop.first ? ' rounded-t-xl' : '' }}{{ old ? ' bg-gray-100' }}{{ old and loop.first ? ' @min-[640px]:rounded-t-none' }}">
 					<div class="row-title">
-						<strong data-row-title class="text-sm font-semibold text-gray-900">
+						<strong data-row-title class="text-sm font-semibold {{ ink }}">
 							{%- if product.url starts with 'https://' or product.url starts with 'http://' -%}
 								<a href="{{ product.url }}" target="_blank" rel="nofollow noopener noreferrer" class="py-1 hover:underline">{{ product.title }}</a>
 							{%- else -%}
@@ -79,18 +90,20 @@
 							{%- endif -%}
 						</strong>
 					</div>
-					<div class="row-meta">
+					<div class="row-meta{{ old ? ' flex-nowrap' }}">
 						<div class="row-store">
-						<small data-row-store class="text-xs text-gray-500">{{ product.trgovina }}</small>
-						{% if product.discount > 0 %}
+						<small data-row-store class="text-xs {{ muted }}">{{ product.trgovina }}</small>
+						{% if not old and product.discount > 0 %}
 							<span class="inline-flex px-1.5 py-0.5 text-[10px] font-semibold text-red-700 bg-red-50 rounded">−{{ product.discount }} %<span class="sr-only"> popust</span></span>
 						{% endif %}
-						{% if daysAgo > 0 %}
+						{% if old %}
+							<span data-row-age class="inline-flex items-center gap-1 px-1.5 py-px text-xs font-medium text-gray-700 bg-gray-200 rounded whitespace-nowrap"><svg class="hidden @min-[640px]:block shrink-0 size-3" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Cena izpred {{ m.izpred(daysAgo) }}</span>
+						{% elseif daysAgo > 0 %}
 							<small data-row-stale class="text-xs text-gray-500">· osveženo pred {{ m.dni(daysAgo) }}</small>
 						{% endif %}
 						</div>
 						{% if (historyCounts[product.id] ?? 0) > 2 %}
-							<button type="button" data-history-id="{{ product.id }}" aria-label="Zgodovina cen: {{ product.title }}, {{ product.trgovina }}" data-tooltip="Zgodovina cen" class="row-history text-red-700 hover:bg-gray-50 rounded-lg focus-visible:outline-2 focus-visible:outline-red-600">
+							<button type="button" data-history-id="{{ product.id }}" aria-label="Zgodovina cen: {{ product.title }}, {{ product.trgovina }}" data-tooltip="Zgodovina cen" class="row-history {{ old ? 'text-gray-600 hover:bg-gray-200 shrink-0' : 'text-red-700 hover:bg-gray-50' }} rounded-lg focus-visible:outline-2 focus-visible:outline-red-600">
 								<svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8"/></svg>
 							</button>
 						{% endif %}
@@ -100,12 +113,12 @@
 						{% if discounted %}
 							<s class="block text-[11px] text-gray-500"><span class="sr-only">Prejšnja cena </span>{{ regularPrice }}</s>
 						{% endif %}
-						<strong class="{{ unitFirst ? 'text-sm font-semibold' : 'text-xl wide:text-[21px] font-bold' }} {{ discounted ? 'text-red-600' : 'text-gray-900' }}">{{ price }}</strong>
+						<strong class="{{ unitFirst ? 'text-sm' : 'text-xl wide:text-[21px]' }} {{ old ? 'font-normal' : (unitFirst ? 'font-semibold' : 'font-bold') }} {{ discounted ? 'text-red-600' : ink }}">{{ price }}</strong>
 					</div>
 					{% if unitFirst %}
-						<div class="row-unit"><strong class="text-xl wide:text-[21px] font-bold {{ discounted ? 'text-red-600' : 'text-gray-900' }}">{{ unitPrice }}</strong> <span class="text-sm text-gray-500">/ {{ product.unit }}</span></div>
+						<div class="row-unit"><strong class="text-xl wide:text-[21px] {{ old ? 'font-normal' : 'font-bold' }} {{ discounted ? 'text-red-600' : ink }}">{{ unitPrice }}</strong> <span class="text-sm {{ muted }}">/ {{ product.unit }}</span></div>
 					{% else %}
-						<div class="row-unit text-sm text-gray-900">{{ unitPrice }} <span class="text-gray-500">/ {{ product.unit }}</span></div>
+						<div class="row-unit text-sm {{ ink }}">{{ unitPrice }} <span class="{{ muted }}">/ {{ product.unit }}</span></div>
 					{% endif %}
 				</article>
 			{% endfor %}
@@ -113,7 +126,14 @@
 		<p class="mt-3 text-xs text-gray-500">Primerjajte enake vrste izdelkov in merske enote. €/kg in €/l nista neposredno primerljiva.</p>
 	{% else %}
 		<div class="no-results text-center border border-gray-200 rounded-xl px-6 py-10" data-empty-state>
-			{% if filtersActive %}
+			{% if offerOld %}
+				<h3 class="text-base font-semibold text-gray-900">{% if selectedSources %}Za izbrane filtre trenutno ni izdelkov.{% else %}Za »{{ terms|join(' ') }}« trenutno ni zadetkov.{% endif %}</h3>
+				<p data-results-notice class="mt-1 text-sm text-gray-700">{{ selectedSources ? 'Pri istih filtrih poznamo' : 'Poznamo pa' }} {{ m.starejsi(oldCount) }}.</p>
+				<div class="flex flex-wrap justify-center gap-x-2 gap-y-1 mt-4">
+					<button type="button" data-old-set="1" class="px-4 min-h-11 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">{{ m.prikazi(oldCount) }}</button>
+					{% if selectedSources %}<button type="button" data-reset-filters class="px-3 min-h-11 text-sm font-medium text-red-700 hover:underline focus-visible:outline-2 focus-visible:outline-red-600">Ponastavi filtre</button>{% endif %}
+				</div>
+			{% elseif selectedSources or (terms and discountedOnly) %}
 				<h3 class="text-base font-semibold text-gray-900">Ni izdelkov za izbrane filtre.</h3>
 				<p class="mt-1 text-sm text-gray-500">Izberite drugo trgovino ali vključite vse izdelke.</p>
 				<button type="button" data-reset-filters class="mt-4 px-4 min-h-11 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Ponastavi filtre</button>

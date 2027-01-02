@@ -64,11 +64,13 @@ final class IndexControllerTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('[data-compact-search]');
         self::assertSelectorNotExists('#filter-dialog [name="discount"]');
+        self::assertSelectorNotExists('#filter-dialog [name="old"]');
         self::assertSelectorCount(count(Product::SOURCES), '#filter-dialog [name="store"]');
 
         $this->client->request('GET', '/', ['q' => 'mleko']);
         self::assertSelectorExists('[data-compact-search] #q[value="mleko"]');
         self::assertSelectorExists('#filter-dialog [name="discount"]');
+        self::assertSelectorExists('#filter-dialog [name="old"]');
         self::assertSelectorNotExists('[data-active-filters]');
 
         $this->client->request('GET', '/rezultati', ['q' => 'mleko', 'sources' => [Product::SOURCE_MERCATOR, Product::SOURCE_SPAR], 'd' => '1']);
@@ -238,6 +240,7 @@ final class IndexControllerTest extends WebTestCase
         yield 'sources as a string' => [['q' => 'mleko', 'sources' => 'spar']];
         yield 'q as an array' => [['q' => ['mleko']]];
         yield 'sort as an array' => [['q' => 'mleko', 'sort' => ['price-asc']]];
+        yield 'o as an array' => [['q' => 'mleko', 'o' => ['1']]];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('malformedQueryProvider')]
@@ -345,6 +348,201 @@ final class IndexControllerTest extends WebTestCase
         }
 
         return $counts;
+    }
+
+    public function testOldPricesAreAddedWithTheAddressParameter(): void
+    {
+        $this->client->request('GET', '/?q=mleko');
+        self::assertSelectorExists('[data-old-toggle][aria-checked="false"]:not([disabled])');
+        self::assertSelectorTextSame('[data-old-toggle] [data-count="old"]', '1 izdelek');
+
+        $this->client->request('GET', '/?q=mleko&o=1');
+        self::assertSelectorExists('[data-old-toggle][aria-checked="true"]:not([disabled])');
+        self::assertSelectorExists('aside [data-reset-filters]:not([hidden])');
+        self::assertSelectorTextContains('[data-active-filters]', 'Tudi starejše cene');
+        self::assertSelectorNotExists('#search-form [name="o"]');
+
+        self::assertEqualsCanonicalizing(
+            [$this->milkDiscounted->getId(), $this->milkSpar->getId(), $this->deletedMilk->getId()],
+            $this->listedProductIds(),
+        );
+
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko&o=1');
+        self::assertSame(
+            ['all' => '3', 'tus' => '1 izdelek', 'old' => '1 izdelek'],
+            $this->fragmentCounts($crawler, ['all', 'tus', 'old']),
+        );
+
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko');
+        self::assertCount(2, $this->listedProductIds());
+        self::assertSame(['all' => '2', 'old' => '1 izdelek'], $this->fragmentCounts($crawler, ['all', 'old']));
+    }
+
+    public function testOldPricesStayWithinTheChosenStores(): void
+    {
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko&o=1&sources[]=spar');
+
+        self::assertSame([$this->milkSpar->getId()], $this->listedProductIds());
+        self::assertSame(['old' => '0 izdelkov'], $this->fragmentCounts($crawler, ['old']));
+        self::assertSelectorNotExists('[data-old-notice]');
+    }
+
+    public function testDiscountedOnlyIgnoresOldPrices(): void
+    {
+        $this->client->request('GET', '/?q=mleko&d=1&o=1');
+        self::assertSelectorExists('[data-old-toggle][aria-checked="false"][disabled]');
+        self::assertSelectorTextSame('[data-old-toggle] [data-count="old"]', 'le brez »Samo znižani«');
+
+        $crawler = $this->client->request('GET', '/rezultati?q=mleko&o=1&d=1');
+
+        self::assertSame([$this->milkDiscounted->getId()], $this->listedProductIds());
+        self::assertSame(['old' => 'le brez »Samo znižani«'], $this->fragmentCounts($crawler, ['old']));
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('noTermQueryProvider')]
+    public function testOldPricesNeedASearchTerm(string $query): void
+    {
+        $agedLidl = $this->createProduct(['title' => 'Mleko Lidl', 'source' => Product::SOURCE_LIDL, 'discount' => 30, 'priceUpdatedAt' => new \DateTime('-91 days')]);
+
+        $this->client->request('GET', '/?'.$query);
+
+        self::assertSelectorExists('[data-old-toggle][aria-checked="false"][disabled]');
+        self::assertSelectorTextSame('[data-old-toggle] [data-count="old"]', 'le pri iskanju');
+        self::assertNotContains($this->deletedMilk->getId(), $this->listedProductIds());
+        self::assertNotContains($agedLidl->getId(), $this->listedProductIds());
+
+        $crawler = $this->client->request('GET', '/rezultati?'.$query);
+        self::assertSame(['old' => 'le pri iskanju'], $this->fragmentCounts($crawler, ['old']));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function noTermQueryProvider(): iterable
+    {
+        yield 'no term' => ['o=1'];
+        yield 'term too short' => ['q=ml&o=1'];
+    }
+
+    /**
+     * @return iterable<string, array{list<string>, int, bool}> shops of the current products, number of old ones, offered
+     */
+    public static function offerOldProvider(): iterable
+    {
+        yield 'no current product, one old' => [[], 1, true];
+        yield 'as many old as current' => [[Product::SOURCE_MERCATOR], 1, false];
+        yield 'more old than current' => [[Product::SOURCE_MERCATOR], 2, true];
+        yield 'nine products from two shops' => [[...array_fill(0, 8, Product::SOURCE_MERCATOR), Product::SOURCE_SPAR], 10, true];
+        yield 'ten products' => [[...array_fill(0, 9, Product::SOURCE_MERCATOR), Product::SOURCE_SPAR], 11, false];
+        yield 'three shops' => [[Product::SOURCE_MERCATOR, Product::SOURCE_SPAR, Product::SOURCE_HOFER], 4, false];
+    }
+
+    /**
+     * @param list<string> $currentShops
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('offerOldProvider')]
+    public function testOldPricesAreOfferedWhenASearchFindsLittle(array $currentShops, int $old, bool $offered): void
+    {
+        $this->createTeas($currentShops, $old);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+
+        self::assertSelectorCount($offered ? 1 : 0, '[data-old-set="1"]');
+    }
+
+    public function testOldPriceOfferCountsOnlyTheChosenShops(): void
+    {
+        $this->createTeas([Product::SOURCE_MERCATOR, Product::SOURCE_SPAR, Product::SOURCE_HOFER], 0);
+        $this->createTeas([], 4);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+        self::assertSelectorNotExists('[data-old-set]');
+
+        $this->client->request('GET', '/', ['q' => 'čaj', 'sources' => [Product::SOURCE_MERCATOR]]);
+        self::assertSelectorExists('[data-old-set="1"]');
+    }
+
+    /**
+     * @return iterable<string, array{int, string, string}>
+     */
+    public static function oldPriceNoticeProvider(): iterable
+    {
+        yield 'two' => [2, 'Poznamo še 2 izdelka s starejšima cenama.', 'Prikaži ju'];
+        yield 'three' => [3, 'Poznamo še 3 izdelke s starejšimi cenami.', 'Prikaži jih'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oldPriceNoticeProvider')]
+    public function testOldPriceNoticeOffersThem(int $old, string $text, string $button): void
+    {
+        $this->createTeas([Product::SOURCE_MERCATOR], $old);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+
+        self::assertSelectorTextSame('[data-old-notice] [data-results-notice]', $text);
+        self::assertSelectorTextSame('[data-old-notice] [data-old-set="1"]', $button);
+    }
+
+    public function testOldPriceNoticeHidesShownOldPrices(): void
+    {
+        $this->createTeas([Product::SOURCE_MERCATOR], 1);
+
+        $this->client->request('GET', '/', ['q' => 'čaj', 'o' => '1']);
+        self::assertSelectorTextSame('[data-old-notice] [data-results-notice]', 'Starejše cene (1 izdelek) morda ne veljajo več.');
+        self::assertSelectorTextSame('[data-old-notice] [data-old-set="0"]', 'Skrij jih');
+
+        $this->createTeas([], 1);
+        $this->client->request('GET', '/', ['q' => 'čaj', 'd' => '1']);
+        self::assertSelectorNotExists('[data-old-set]');
+    }
+
+    /**
+     * @return iterable<string, array{int, string, string}>
+     */
+    public static function oldPriceEmptyStateProvider(): iterable
+    {
+        yield 'one' => [1, '1 izdelek s starejšo ceno', 'Prikaži ga'];
+        yield 'five' => [5, '5 izdelkov s starejšimi cenami', 'Prikaži jih'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oldPriceEmptyStateProvider')]
+    public function testEmptyStateOffersOldPrices(int $old, string $products, string $button): void
+    {
+        $this->createTeas([], $old);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+        self::assertSelectorTextSame('[data-empty-state] h3', 'Za »čaj« trenutno ni zadetkov.');
+        self::assertSelectorTextSame('[data-empty-state] [data-results-notice]', 'Poznamo pa '.$products.'.');
+        self::assertSelectorTextSame('[data-empty-state] [data-old-set="1"]', $button);
+        self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
+
+        $this->client->request('GET', '/', ['q' => 'čaj', 'sources' => [Product::SOURCE_MERCATOR]]);
+        self::assertSelectorTextSame('[data-empty-state] h3', 'Za izbrane filtre trenutno ni izdelkov.');
+        self::assertSelectorTextSame('[data-empty-state] [data-results-notice]', 'Pri istih filtrih poznamo '.$products.'.');
+        self::assertSelectorTextSame('[data-empty-state] [data-old-set="1"]', $button);
+        self::assertSelectorExists('[data-empty-state] [data-reset-filters]');
+    }
+
+    public function testOldPriceWordingForLargeNumbers(): void
+    {
+        $template = self::getContainer()->get('twig')->createTemplate("{% import 'index/_macros.html.twig' as m %}{{ m.starejsi(n) }}|{{ m.prikazi(n) }}");
+
+        self::assertSame('101 izdelek s starejšo ceno|Prikaži jih', $template->render(['n' => 101]));
+        self::assertSame('102 izdelka s starejšima cenama|Prikaži jih', $template->render(['n' => 102]));
+    }
+
+    /**
+     * Products only the search term "čaj" finds: one current one per shop listed, and $old old Mercator ones.
+     *
+     * @param list<string> $currentShops
+     */
+    private function createTeas(array $currentShops, int $old): void
+    {
+        foreach ($currentShops as $source) {
+            $this->createProduct(['title' => 'Zeliščni čaj', 'source' => $source]);
+        }
+        for ($i = 0; $i < $old; ++$i) {
+            $this->createProduct(['title' => 'Zeliščni čaj', 'deletedAt' => new \DateTime()]);
+        }
     }
 
     public function testUnknownSortFallsBackToDefault(): void
@@ -527,6 +725,10 @@ final class IndexControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
         self::assertSelectorExists('aside [data-reset-filters][hidden]');
 
+        $this->client->request('GET', '/?q=nicnetakega&o=1');
+        self::assertSelectorTextContains('[data-empty-state] h3', 'Za »nicnetakega« ni zadetkov.');
+        self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
+
         $this->client->request('GET', '/?q=kruh&sources[]=spar');
         self::assertSelectorExists('[data-empty-state] [data-reset-filters]');
         self::assertSelectorExists('aside [data-reset-filters]:not([hidden])');
@@ -556,6 +758,47 @@ final class IndexControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/', ['q' => 'mleko']);
         self::assertCount(0, $crawler->filter('[data-row-stale]'));
+    }
+
+    public function testOldPriceRowIsGreyWithItsAge(): void
+    {
+        $offer = $this->createProduct(['title' => 'Mleko akcijsko 1 l', 'price' => 0.50, 'regularPrice' => 1.00, 'discount' => 50, 'priceUpdatedAt' => new \DateTime('-122 days'), 'deletedAt' => new \DateTime()]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'mleko', 'o' => '1']);
+
+        $row = $crawler->filter('[data-product-id="'.$offer->getId().'"]');
+        self::assertSame('Cena izpred 4 mesecev', $row->filter('[data-row-age]')->text());
+        self::assertCount(0, $row->filter('s, [data-row-stale]'));
+        self::assertStringNotContainsString('−50 %', $row->text());
+        self::assertDoesNotMatchRegularExpression('/(text|bg)-red-/', $row->outerHtml());
+
+        $current = $crawler->filter('[data-product-id="'.$this->milkDiscounted->getId().'"]');
+        self::assertCount(1, $current->filter('s'));
+        self::assertStringContainsString('−23 %', $current->text());
+        self::assertCount(0, $current->filter('[data-row-age]'));
+    }
+
+    /**
+     * @return iterable<string, array{int, string}>
+     */
+    public static function oldPriceAgeProvider(): iterable
+    {
+        yield 'last day counted in days' => [59, '59 dni'];
+        yield 'first month count' => [60, '2 mesecev'];
+        yield 'four months' => [122, '4 mesecev'];
+        yield 'last month count' => [730, '23 mesecev'];
+        yield 'first year count' => [731, '2 let'];
+        yield 'three years' => [1096, '3 let'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oldPriceAgeProvider')]
+    public function testOldPriceAge(int $days, string $age): void
+    {
+        $product = $this->createProduct(['title' => 'Stari sir', 'priceUpdatedAt' => new \DateTime("-$days days"), 'deletedAt' => new \DateTime()]);
+
+        $crawler = $this->client->request('GET', '/', ['q' => 'sir', 'o' => '1']);
+
+        self::assertSame('Cena izpred '.$age, $crawler->filter('[data-product-id="'.$product->getId().'"] [data-row-age]')->text());
     }
 
     public function testLegalPages(): void

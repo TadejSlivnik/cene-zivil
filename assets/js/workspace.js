@@ -1,9 +1,9 @@
-// Search workspace: the store and discount filters and the sort live in the URL and apply in place, by swapping the
+// Search workspace: the store, discount and old-price filters and the sort live in the URL and apply in place, by swapping the
 // server-rendered #results fragment (/rezultati, IndexController::results()).
 
 import { closeOnBackdropClick } from './dialog.js';
 
-let state = { q: '', sources: [], d: false, sort: null };
+let state = { q: '', sources: [], d: false, o: false, sort: null };
 let controller = null;
 
 const storeKeys = () => [...document.querySelectorAll('[data-source-tile]')].map((tile) => tile.dataset.sourceTile);
@@ -20,10 +20,13 @@ function normaliseSources(keys) {
 function parseState() {
     const params = new URLSearchParams(location.search);
 
+    const d = params.get('d') === '1';
+
     return {
         q: params.get('q') ?? '',
         sources: normaliseSources(params.getAll('sources[]')),
-        d: params.get('d') === '1',
+        d,
+        o: params.get('o') === '1' && !d,
         sort: params.get('sort') || null,
     };
 }
@@ -36,6 +39,9 @@ function toQuery(s) {
     s.sources.forEach((key) => params.append('sources[]', key));
     if (s.d) {
         params.set('d', '1');
+    }
+    if (s.o) {
+        params.set('o', '1');
     }
     if (s.sort) {
         params.set('sort', s.sort);
@@ -59,7 +65,7 @@ function render(s) {
         el.setAttribute('aria-pressed', none ? 'true' : 'false');
     });
 
-    // Without a search term the switch is disabled and stays as the server rendered it: on.
+    // Without a search term the discount switch is disabled and stays as the server rendered it: on.
     document.querySelectorAll('[data-discount-toggle]:not([disabled])').forEach((el) => {
         el.setAttribute('aria-checked', String(s.d));
     });
@@ -68,7 +74,12 @@ function render(s) {
 
     const toggle = document.querySelector('[data-discount-toggle]');
     const hasTerms = toggle ? !toggle.disabled : false;
-    const showReset = s.sources.length > 0 || (s.d && hasTerms);
+    document.querySelectorAll('[data-old-toggle]').forEach((el) => {
+        el.disabled = !hasTerms || s.d;
+        el.setAttribute('aria-checked', String(s.o && !el.disabled));
+    });
+
+    const showReset = s.sources.length > 0 || (hasTerms && (s.d || s.o));
     document.querySelector('[data-filter-open]').toggleAttribute('data-active', showReset);
     document.querySelectorAll('[data-reset-filters]').forEach((el) => {
         if (!el.closest('#results')) {
@@ -91,6 +102,7 @@ function render(s) {
         if (s.d && hasTerms) {
             addHidden('d', '1');
         }
+        // No field for `o`: a new search starts without old prices.
         if (s.sort) {
             addHidden('sort', s.sort);
         }
@@ -122,7 +134,7 @@ function applyFragment(html) {
     const heading = document.getElementById('results-heading');
     const status = document.getElementById('results-status');
     if (status && heading && heading.nextElementSibling) {
-        // A notice above the list (a search that is too short) is read before the count.
+        // A notice (a search that is too short, or one about old prices) is read before the count.
         const notice = document.querySelector('#results [data-results-notice]');
         status.textContent = [notice?.textContent, heading.nextElementSibling.textContent]
             .filter(Boolean)
@@ -203,6 +215,16 @@ function initFilterDialog() {
     const all = form.querySelector('[data-all-stores]');
     const discount = form.querySelector('[name="discount"]');
 
+    const old = form.querySelector('[name="old"]');
+
+    // "Samo znižani" leaves out old prices, so the two cannot be on together.
+    function syncOld() {
+        if (old) {
+            old.disabled = discount.checked;
+            old.checked = old.checked && !old.disabled;
+        }
+    }
+
     function selectStores(keys) {
         for (const store of stores) {
             store.checked = keys.includes(store.value);
@@ -215,20 +237,33 @@ function initFilterDialog() {
         if (discount) {
             discount.checked = state.d;
         }
+        if (old) {
+            old.checked = state.o;
+        }
+        syncOld();
         dialog.showModal();
     });
 
     const selectedStores = () => normaliseSources(new FormData(form).getAll('store'));
     all.addEventListener('click', () => selectStores([]));
-    form.addEventListener('change', () => selectStores(selectedStores()));
-    form.addEventListener('reset', () => selectStores([]));
+    form.addEventListener('change', () => {
+        selectStores(selectedStores());
+        syncOld();
+    });
+    form.addEventListener('reset', () => {
+        selectStores([]);
+        if (old) {
+            old.disabled = false;
+        }
+    });
     form.addEventListener('submit', (event) => {
         event.preventDefault();
         const sources = selectedStores();
         const d = discount?.checked ?? false;
+        const o = old?.checked ?? false;
         dialog.close();
-        if (d !== state.d || sources.join() !== state.sources.join()) {
-            update({ ...state, sources, d });
+        if (d !== state.d || o !== state.o || sources.join() !== state.sources.join()) {
+            update({ ...state, sources, d, o });
         }
     });
     dialog.querySelector('[data-filter-close]').addEventListener('click', () => dialog.close());
@@ -281,8 +316,22 @@ export function initWorkspace() {
         const discount = target.closest('[data-discount-toggle]');
         if (discount) {
             if (!discount.disabled) {
-                update({ ...state, d: !state.d });
+                update({ ...state, d: !state.d, o: false });
             }
+            return;
+        }
+
+        const old = target.closest('[data-old-toggle]');
+        if (old) {
+            if (!old.disabled) {
+                update({ ...state, o: !state.o });
+            }
+            return;
+        }
+
+        const oldSet = target.closest('[data-old-set]');
+        if (oldSet) {
+            update({ ...state, o: oldSet.dataset.oldSet === '1' });
             return;
         }
 
@@ -298,7 +347,7 @@ export function initWorkspace() {
         }
 
         if (target.closest('[data-reset-filters]')) {
-            update({ ...state, sources: [], d: false });
+            update({ ...state, sources: [], d: false, o: false });
         }
     });
 

@@ -5,6 +5,7 @@ namespace App\Tests\Integration\Repository;
 use App\Entity\Product;
 use App\Entity\ProductSort;
 use App\Repository\ProductRepository;
+use App\Sync\ShopSyncs;
 use App\Tests\Support\ProductFactory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
@@ -168,15 +169,65 @@ final class ProductRepositoryTest extends KernelTestCase
         $this->createProduct(['title' => 'counttest c', 'source' => Product::SOURCE_SPAR, 'discount' => 10]);
         $this->createProduct(['title' => 'counttest d', 'source' => Product::SOURCE_HOFER, 'deletedAt' => new \DateTime()]);
         $this->createProduct(['title' => 'other', 'source' => Product::SOURCE_LIDL]);
+        $this->createProduct(['title' => 'counttest e', 'source' => Product::SOURCE_LIDL, 'discount' => 30, 'priceUpdatedAt' => new \DateTime('today -91 days')]);
 
         $counts = $this->repository()->countBySource(['counttest']);
 
         self::assertSame(array_keys(Product::SOURCES), array_keys($counts));
-        self::assertSame(['total' => 2, 'discounted' => 1], $counts[Product::SOURCE_MERCATOR]);
-        self::assertSame(['total' => 1, 'discounted' => 1], $counts[Product::SOURCE_SPAR]);
-        foreach ([Product::SOURCE_HOFER, Product::SOURCE_LIDL, Product::SOURCE_DM, Product::SOURCE_TUS] as $source) {
-            self::assertSame(['total' => 0, 'discounted' => 0], $counts[$source]);
+        self::assertSame(['total' => 2, 'discounted' => 1, 'old' => 0], $counts[Product::SOURCE_MERCATOR]);
+        self::assertSame(['total' => 1, 'discounted' => 1, 'old' => 0], $counts[Product::SOURCE_SPAR]);
+        foreach ([Product::SOURCE_HOFER, Product::SOURCE_LIDL] as $source) {
+            self::assertSame(['total' => 0, 'discounted' => 0, 'old' => 1], $counts[$source]);
         }
+        foreach ([Product::SOURCE_DM, Product::SOURCE_TUS] as $source) {
+            self::assertSame(['total' => 0, 'discounted' => 0, 'old' => 0], $counts[$source]);
+        }
+    }
+
+    public function testOldPricesAreLeftOutUnlessAskedFor(): void
+    {
+        $aged = new \DateTime('today -91 days');
+        $lidl = $this->createProduct(['title' => 'zlstaro', 'source' => Product::SOURCE_LIDL]);
+        $mercator = $this->createProduct(['title' => 'zlstaro', 'source' => Product::SOURCE_MERCATOR, 'priceUpdatedAt' => $aged]);
+        $old = [
+            $this->createProduct(['title' => 'zlstaro', 'source' => Product::SOURCE_LIDL, 'priceUpdatedAt' => $aged])->getId(),
+            $this->createProduct(['title' => 'zlstaro', 'source' => Product::SOURCE_DM, 'priceUpdatedAt' => $aged])->getId(),
+            $this->createProduct(['title' => 'zlstaro', 'source' => Product::SOURCE_SPAR, 'deletedAt' => new \DateTime()])->getId(),
+        ];
+
+        self::assertSame([$lidl->getId(), $mercator->getId()], $this->ids(null, $this->repository()->findByTerms(['zlstaro'])));
+
+        $all = $this->repository()->findByTerms(['zlstaro'], withOld: true);
+
+        self::assertSame([$lidl->getId(), $mercator->getId(), ...$old], $this->ids(null, $all));
+        self::assertSame($old, $this->ids(null, array_values(array_filter($all, fn (Product $product) => $product->isOld()))));
+    }
+
+    public function testOldDiscountSortsAsNoDiscount(): void
+    {
+        $deleted = $this->createProduct(['title' => 'zlpopust', 'regularPrice' => 2.00, 'discount' => 50, 'deletedAt' => new \DateTime()]);
+        $plain = $this->createProduct(['title' => 'zlpopust']);
+        $discounted = $this->createProduct(['title' => 'zlpopust', 'discount' => 10]);
+
+        $found = $this->repository()->findByTerms(['zlpopust'], sort: ProductSort::DiscountDesc, withOld: true);
+
+        self::assertSame([$discounted->getId(), $plain->getId(), $deleted->getId()], $this->ids(null, $found));
+    }
+
+    public function testDiscountedOnlyLeavesOutAnOldPrice(): void
+    {
+        $this->createProduct(['title' => 'zlakcija', 'source' => Product::SOURCE_LIDL, 'discount' => 30, 'priceUpdatedAt' => new \DateTime('today -91 days')]);
+
+        self::assertSame([], $this->repository()->findByTerms(['zlakcija'], true));
+    }
+
+    /** A shop whose sync never deletes has to age by date, or its prices are never old. */
+    public function testAgingSourcesAreTheShopsWhoseSyncNeverDeletes(): void
+    {
+        $syncs = self::getContainer()->get(ShopSyncs::class);
+        $neverDelete = array_values(array_filter($syncs->getSources(), fn (string $source) => null === $syncs->get($source)->getDeleteProductsOlderThanDays()));
+
+        self::assertEqualsCanonicalizing(Product::AGING_SOURCES, $neverDelete);
     }
 
     public function testCountPriceHistories(): void
