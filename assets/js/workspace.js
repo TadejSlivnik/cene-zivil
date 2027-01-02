@@ -134,7 +134,7 @@ function applyFragment(html) {
     const heading = document.getElementById('results-heading');
     const status = document.getElementById('results-status');
     if (status && heading && heading.nextElementSibling) {
-        // A notice above the list (a search that is too short) is read before the count.
+        // A notice (a search that is too short, or one about old prices) is read before the count.
         const notice = document.querySelector('#results [data-results-notice]');
         status.textContent = [notice?.textContent, heading.nextElementSibling.textContent]
             .filter(Boolean)
@@ -326,6 +326,12 @@ export function initWorkspace() {
             if (!old.disabled) {
                 update({ ...state, o: !state.o });
             }
+            return;
+        }
+
+        const oldSet = target.closest('[data-old-set]');
+        if (oldSet) {
+            update({ ...state, o: oldSet.dataset.oldSet === '1' });
             return;
         }
 

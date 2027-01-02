@@ -20,6 +20,9 @@ class IndexController extends AbstractController
 {
     /** Characters a search needs, not counting spaces; a shorter one shows the deals list with a hint. */
     public const MIN_QUERY_LENGTH = 3;
+    /** Old prices are offered when a search finds fewer current products than this, from at most this many stores. Estimates, not measured. */
+    private const OFFER_OLD_BELOW_PRODUCTS = 10;
+    private const OFFER_OLD_MAX_STORES = 2;
     private const MAX_TERMS = 10;
     private const MAX_TERM_LENGTH = 100;
     private const MAX_SESSION_TERMS = 200;
@@ -133,6 +136,12 @@ class IndexController extends AbstractController
         $discountedCount = array_sum(array_column(array_intersect_key($bySource, $scope), 'discounted'));
         // Read only with search terms: cached counts without terms may lack this key.
         $oldCount = $terms ? array_sum(array_column(array_intersect_key($bySource, $scope), 'old')) : 0;
+        $currentByStore = array_column(array_intersect_key($bySource, $scope), 'total');
+        $currentCount = array_sum($currentByStore);
+        $offerOld = [] !== $terms && !$discountedOnly && !$withOld
+            && $currentCount < self::OFFER_OLD_BELOW_PRODUCTS
+            && count(array_filter($currentByStore)) <= self::OFFER_OLD_MAX_STORES
+            && $oldCount > $currentCount;
         $limited = $matchCount > ProductRepository::RESULT_LIMIT;
         $productIds = array_map(fn (Product $p) => $p->getId(), $products);
         $historyCounts = $repo->countPriceHistories($productIds);
@@ -153,6 +162,7 @@ class IndexController extends AbstractController
             'discountedCount' => $discountedCount,
             'withOld' => $withOld,
             'oldCount' => $oldCount,
+            'offerOld' => $offerOld,
             'limited' => $limited,
             'historyCounts' => $historyCounts,
             'partialIds' => $partialIds,

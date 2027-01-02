@@ -423,6 +423,126 @@ final class IndexControllerTest extends WebTestCase
         yield 'term too short' => ['q=ml&o=1'];
     }
 
+    /**
+     * @return iterable<string, array{list<string>, int, bool}> shops of the current products, number of old ones, offered
+     */
+    public static function offerOldProvider(): iterable
+    {
+        yield 'no current product, one old' => [[], 1, true];
+        yield 'as many old as current' => [[Product::SOURCE_MERCATOR], 1, false];
+        yield 'more old than current' => [[Product::SOURCE_MERCATOR], 2, true];
+        yield 'nine products from two shops' => [[...array_fill(0, 8, Product::SOURCE_MERCATOR), Product::SOURCE_SPAR], 10, true];
+        yield 'ten products' => [[...array_fill(0, 9, Product::SOURCE_MERCATOR), Product::SOURCE_SPAR], 11, false];
+        yield 'three shops' => [[Product::SOURCE_MERCATOR, Product::SOURCE_SPAR, Product::SOURCE_HOFER], 4, false];
+    }
+
+    /**
+     * @param list<string> $currentShops
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('offerOldProvider')]
+    public function testOldPricesAreOfferedWhenASearchFindsLittle(array $currentShops, int $old, bool $offered): void
+    {
+        $this->createTeas($currentShops, $old);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+
+        self::assertSelectorCount($offered ? 1 : 0, '[data-old-set="1"]');
+    }
+
+    public function testOldPriceOfferCountsOnlyTheChosenShops(): void
+    {
+        $this->createTeas([Product::SOURCE_MERCATOR, Product::SOURCE_SPAR, Product::SOURCE_HOFER], 0);
+        $this->createTeas([], 4);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+        self::assertSelectorNotExists('[data-old-set]');
+
+        $this->client->request('GET', '/', ['q' => 'čaj', 'sources' => [Product::SOURCE_MERCATOR]]);
+        self::assertSelectorExists('[data-old-set="1"]');
+    }
+
+    /**
+     * @return iterable<string, array{int, string, string}>
+     */
+    public static function oldPriceNoticeProvider(): iterable
+    {
+        yield 'two' => [2, 'Poznamo še 2 izdelka s starejšima cenama.', 'Prikaži ju'];
+        yield 'three' => [3, 'Poznamo še 3 izdelke s starejšimi cenami.', 'Prikaži jih'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oldPriceNoticeProvider')]
+    public function testOldPriceNoticeOffersThem(int $old, string $text, string $button): void
+    {
+        $this->createTeas([Product::SOURCE_MERCATOR], $old);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+
+        self::assertSelectorTextSame('[data-old-notice] [data-results-notice]', $text);
+        self::assertSelectorTextSame('[data-old-notice] [data-old-set="1"]', $button);
+    }
+
+    public function testOldPriceNoticeHidesShownOldPrices(): void
+    {
+        $this->createTeas([Product::SOURCE_MERCATOR], 1);
+
+        $this->client->request('GET', '/', ['q' => 'čaj', 'o' => '1']);
+        self::assertSelectorTextSame('[data-old-notice] [data-results-notice]', 'Starejše cene (1 izdelek) morda ne veljajo več.');
+        self::assertSelectorTextSame('[data-old-notice] [data-old-set="0"]', 'Skrij jih');
+
+        $this->client->request('GET', '/', ['q' => 'čaj', 'o' => '1', 'd' => '1']);
+        self::assertSelectorNotExists('[data-old-notice]');
+    }
+
+    /**
+     * @return iterable<string, array{int, string, string}>
+     */
+    public static function oldPriceEmptyStateProvider(): iterable
+    {
+        yield 'one' => [1, '1 izdelek s starejšo ceno', 'Prikaži ga'];
+        yield 'five' => [5, '5 izdelkov s starejšimi cenami', 'Prikaži jih'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('oldPriceEmptyStateProvider')]
+    public function testEmptyStateOffersOldPrices(int $old, string $products, string $button): void
+    {
+        $this->createTeas([], $old);
+
+        $this->client->request('GET', '/', ['q' => 'čaj']);
+        self::assertSelectorTextSame('[data-empty-state] h3', 'Za »čaj« trenutno ni zadetkov.');
+        self::assertSelectorTextSame('[data-empty-state] [data-results-notice]', 'Poznamo pa '.$products.'.');
+        self::assertSelectorTextSame('[data-empty-state] [data-old-set="1"]', $button);
+        self::assertSelectorNotExists('[data-empty-state] [data-reset-filters]');
+
+        $this->client->request('GET', '/', ['q' => 'čaj', 'sources' => [Product::SOURCE_MERCATOR]]);
+        self::assertSelectorTextSame('[data-empty-state] h3', 'Za izbrane filtre trenutno ni izdelkov.');
+        self::assertSelectorTextSame('[data-empty-state] [data-results-notice]', 'Pri istih filtrih poznamo '.$products.'.');
+        self::assertSelectorTextSame('[data-empty-state] [data-old-set="1"]', $button);
+        self::assertSelectorExists('[data-empty-state] [data-reset-filters]');
+    }
+
+    public function testOldPriceWordingForLargeNumbers(): void
+    {
+        $template = self::getContainer()->get('twig')->createTemplate("{% import 'index/_macros.html.twig' as m %}{{ m.starejsi(n) }}|{{ m.prikazi(n) }}");
+
+        self::assertSame('101 izdelek s starejšo ceno|Prikaži jih', $template->render(['n' => 101]));
+        self::assertSame('102 izdelka s starejšima cenama|Prikaži jih', $template->render(['n' => 102]));
+    }
+
+    /**
+     * Products only the search term "čaj" finds: one current one per shop listed, and $old old Mercator ones.
+     *
+     * @param list<string> $currentShops
+     */
+    private function createTeas(array $currentShops, int $old): void
+    {
+        foreach ($currentShops as $source) {
+            $this->createProduct(['title' => 'Zeliščni čaj', 'source' => $source]);
+        }
+        for ($i = 0; $i < $old; ++$i) {
+            $this->createProduct(['title' => 'Zeliščni čaj', 'deletedAt' => new \DateTime()]);
+        }
+    }
+
     public function testUnknownSortFallsBackToDefault(): void
     {
         $this->client->request('GET', '/', ['q' => 'mleko', 'sort' => 'bogus']);
