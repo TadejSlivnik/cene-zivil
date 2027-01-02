@@ -384,6 +384,7 @@ final class IndexControllerTest extends WebTestCase
 
         self::assertSame([$this->milkSpar->getId()], $this->listedProductIds());
         self::assertSame(['old' => '0 izdelkov'], $this->fragmentCounts($crawler, ['old']));
+        self::assertSelectorNotExists('[data-old-notice]');
     }
 
     public function testDiscountedOnlyIgnoresOldPrices(): void
@@ -489,8 +490,9 @@ final class IndexControllerTest extends WebTestCase
         self::assertSelectorTextSame('[data-old-notice] [data-results-notice]', 'Starejše cene (1 izdelek) morda ne veljajo več.');
         self::assertSelectorTextSame('[data-old-notice] [data-old-set="0"]', 'Skrij jih');
 
-        $this->client->request('GET', '/', ['q' => 'čaj', 'o' => '1', 'd' => '1']);
-        self::assertSelectorNotExists('[data-old-notice]');
+        $this->createTeas([], 1);
+        $this->client->request('GET', '/', ['q' => 'čaj', 'd' => '1']);
+        self::assertSelectorNotExists('[data-old-set]');
     }
 
     /**
